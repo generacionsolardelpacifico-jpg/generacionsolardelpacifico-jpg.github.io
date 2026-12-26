@@ -317,7 +317,7 @@
   function enterZone() {
     if (guideOpen) return;
     // En celular el inicio no tiene espacio para el subtítulo sin tapar los botones: Volti saluda y habla cuando tocan "Escucha a Volti".
-    if (zone === "hero" && innerWidth < 820) { if (cur?.lines !== ZONES.hero) { hush(); setPose("wave", { happy: true }); } return; }
+    if (zone === "hero" && innerWidth < 821) { if (cur?.lines !== ZONES.hero) { hush(); setPose("wave", { happy: true }); } return; }
     if (si(zone) >= 0) speakStation(si(zone));
     else if (zone === "calculadora") calcSay();
     else narrate(ZONES[zone], zone === "contacto" ? { cue: "Escribir mi nombre", go: () => $("#leadForm input").focus() } : {});
@@ -347,10 +347,15 @@
   /* ---------- Dónde se para Volti en cada sección, y el subtítulo a su lado ---------- */
   let V = null, T = {}, vRaf = 0, vLast = 0;
   function anchor() {
-    const W = innerWidth, H = innerHeight, m = W < 820, s = si(zone);
+    const W = innerWidth, H = innerHeight, m = W < 821, s = si(zone);
     const corner = right => (m ? { x: right ? W - 136 : 56, y: H - 6, h: 118, cap: "up" } : { x: right ? W - 166 : 104, y: H - 10, h: 180, cap: "side" });
     if (guideOpen) return m ? corner(true) : { x: W * 0.8, y: H - 14, h: Math.min(H * 0.42, 340), cap: "up" };
-    if (zone === "hero") return m ? { x: 58, y: H - 6, h: 132, cap: "up" } : { x: W * 0.77, y: H * 0.98, h: Math.min(H * 0.6, 520), cap: "up" };
+    if (zone === "hero") {
+      if (!m) return { x: W * 0.77, y: H * 0.98, h: Math.min(H * 0.6, 520, W * 0.42), cap: "up" }; // en pantallas angostas no invade la columna del texto
+      // en celular Volti se para justo debajo de los botones, al lado de "Escucha a Volti", del tamaño que quepa
+      const b = heroBottom || H - 140, h = clamp(H - 8 - b, 72, 132);
+      return { x: 8 + h * 0.4, y: Math.min(H - 6, b + 2 + h), h, cap: "up" };
+    }
     if (s >= 0) return m ? corner(s % 2 === 1) : { x: W * (s % 2 ? 0.84 : 0.16), y: H * 0.97, h: Math.min(H * 0.4, 340), cap: "up" };
     if (zone === "socio") { // Volti grande, del lado contrario a la frase
       const izq = beats[pBeat].classList.contains("r");
@@ -358,6 +363,19 @@
     }
     if (zone === "calculadora") return m ? corner(false) : { x: W - 176, y: H - 10, h: 230, cap: "side" };
     return corner(ORDER.indexOf(zone) % 2 === 0);
+  }
+  // El inicio se encoge lo justo para caber en pantallas bajas: en celular deja sitio a Volti bajo los botones; en computador, a las fotos del borde.
+  let heroBottom = 0;
+  function fitHero() {
+    heroCopy.style.setProperty("--hz", 1);
+    heroBottom = 0;
+    if (reduce) return; // sin animaciones el inicio no está fijo a la pantalla
+    const m = innerWidth < 821, last = m ? $(".hero-actions") : hello;
+    // el margen de arriba (bajo el menú) no se encoge; el resto sí
+    const pad = parseFloat(getComputedStyle(heroCopy).paddingTop), nat = last.offsetTop + last.offsetHeight - pad;
+    const k = clamp((innerHeight - (m ? 136 : 72) - pad) / nat, m ? 0.8 : 0.72, 1);
+    heroCopy.style.setProperty("--hz", k);
+    heroBottom = pad + nat * k;
   }
   function place(snap) {
     T = anchor();
@@ -380,7 +398,7 @@
     const W = innerWidth, w = vstage.offsetWidth, h = vstage.offsetHeight, vw = w * V.s, vh = h * V.s;
     vstage.style.transform = `translate(${V.x - w / 2}px,${V.y - h}px) scale(${V.s})`;
     // el subtítulo: encima de Volti cuando hay espacio reservado; si no, a su lado
-    const up = T.cap === "up" || W < 820, left = V.x > W / 2, cw = cap.offsetWidth;
+    const up = T.cap === "up" || W < 821, left = V.x > W / 2, cw = cap.offsetWidth;
     const x = up ? clamp(V.x - cw / 2, 12, W - cw - 12) : left ? V.x - vw / 2 - 6 : V.x + vw / 2 + 6;
     cap.dataset.pos = up ? "up" : left ? "left" : "right";
     cap.style.setProperty("--tail", clamp(V.x - x, 28, cw - 28) + "px");
@@ -485,7 +503,7 @@
     calcSay();
     // en celular, el campo que sigue sube a la parte libre de la pantalla (abajo están Volti y su subtítulo)
     const r = $(n === 5 ? ".res-fuga" : step(n)).getBoundingClientRect();
-    if (innerWidth < 820 && (r.bottom > innerHeight - 280 || r.top < 90)) scrollToY(scrollY + r.top - 110);
+    if (innerWidth < 821 && (r.bottom > innerHeight - 280 || r.top < 90)) scrollToY(scrollY + r.top - 110);
   }
   const later = n => { clearTimeout(stepT); stepT = setTimeout(() => calcGo(n), 1300); }; // deja terminar de escribir
 
@@ -661,7 +679,7 @@
   let vidOn = false;
   function storyFrame() {
     if (reduce) return;
-    const p = progress(story), W = innerWidth, H = innerHeight, mobile = W < 820;
+    const p = progress(story), W = innerWidth, H = innerHeight, mobile = W < 821;
     const cw = mobile ? 92 : clamp(W * 0.12, 130, 190), ch = cw * 1.333;
     fan.style.setProperty("--cw", cw + "px");
     const k = inv(0.03, 0.2, p);
@@ -726,11 +744,11 @@
   /* ---------- Así lo hacemos: carrete horizontal (escritorio) y videos perezosos ---------- */
   const obra = $("#obra"), reel = $("#reel");
   function obraSize() {
-    obra.style.height = reduce || innerWidth < 820 ? "" : innerHeight + Math.max(0, reel.scrollWidth - innerWidth) + "px";
-    if (innerWidth < 820) reel.style.transform = "";
+    obra.style.height = reduce || innerWidth < 821 ? "" : innerHeight + Math.max(0, reel.scrollWidth - innerWidth) + "px";
+    if (innerWidth < 821) reel.style.transform = "";
   }
   function obraFrame() {
-    if (reduce || innerWidth < 820) return;
+    if (reduce || innerWidth < 821) return;
     reel.style.transform = `translateX(${-progress(obra) * Math.max(0, reel.scrollWidth - innerWidth)}px)`;
   }
   // Mientras Volti habla en estas secciones, la página avanza sola al ritmo de la voz: el carrete muestra los nueve pasos
@@ -739,7 +757,7 @@
   function autoRun(me) {
     const el = AUTO[zone];
     if (reduce || !el || me.lines !== ZONES[zone]) return;
-    const id = ++glideId, root = document.documentElement, cards = [...reel.children], swipe = el === obra && innerWidth < 820;
+    const id = ++glideId, root = document.documentElement, cards = [...reel.children], swipe = el === obra && innerWidth < 821;
     let shown = -1, last = performance.now();
     if (!swipe) root.classList.add("gliding");
     (function step(t) {
@@ -933,7 +951,7 @@
   }
   // La cámara de cada escena se acerca mientras la etapa entra en pantalla.
   function camera(i, q) {
-    const [f, z0, b] = STG[i], m = innerWidth < 820, z = (m ? 0.6 : z0) * (1.16 - 0.16 * smooth(q));
+    const [f, z0, b] = STG[i], m = innerWidth < 821, z = (m ? 0.6 : z0) * (1.16 - 0.16 * smooth(q));
     const cx = m ? f : f + (i % 2 ? -96 : 96) * z;
     svgs[i].setAttribute("viewBox", `${cx - 400 * z} ${b - 520 * z} ${800 * z} ${520 * z}`);
     stgs[i].style.setProperty("--pz", 1.14 - 0.14 * smooth(q)); // la foto de fondo también se acerca
@@ -983,10 +1001,10 @@
   }
   let ticking = false;
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } }, { passive: true });
-  addEventListener("resize", () => { obraSize(); frame(); place(true); });
+  addEventListener("resize", () => { obraSize(); fitHero(); frame(); place(true); });
 
   /* ---------- Inicio ---------- */
   unlock(); // si el navegador ya permite audio, no hace falta el toque
-  syncRange(); update(); obraSize(); frame(); place(true);
-  document.fonts?.ready.then(() => { obraSize(); frame(); place(true); });
+  syncRange(); update(); obraSize(); fitHero(); frame(); place(true);
+  document.fonts?.ready.then(() => { obraSize(); fitHero(); frame(); place(true); });
 })();
