@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /flow/
 Disallow: /src/
-Sitemap: https://generacionsolardelpacifico-jpg.github.io/sitemap.xml
+Sitemap: https://generacionsolardelpacifico.vercel.app/sitemap.xml
