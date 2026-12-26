@@ -945,8 +945,15 @@ html.gliding,html.static{scroll-snap-type:none}
 .foto-dlg{margin:auto;width:min(430px,calc(100vw - 24px));max-height:calc(100svh - 24px);padding:20px;border:0;border-radius:24px;background:#fff;color:var(--navy);box-shadow:0 30px 80px -20px rgba(6,31,46,.6)}
 .foto-dlg::backdrop{background:rgba(6,31,46,.72)}
 .foto-dlg h2{font-size:1.25rem;margin-bottom:10px}
-.foto-dlg img{display:block;width:100%;max-height:42svh;object-fit:contain;border-radius:14px;background:var(--mist)}
+.foto-dlg img{display:block;width:100%;max-height:28svh;object-fit:contain;border-radius:14px;background:var(--mist)}
 .foto-dlg p{font-size:.9rem;margin:10px 0}
 .foto-dlg .btn{margin-top:8px}
 .foto-dlg [hidden]{display:none}
+.foto-dlg form{display:grid;gap:8px;margin:10px 0 4px}
+.foto-tel{display:grid;gap:4px;font-size:.8rem;font-weight:600}
+.foto-tel input{font:inherit;font-size:1rem;font-weight:400;padding:10px 12px;border:1px solid #B9C2C8;border-radius:10px;background:#fff;color:var(--ink)}
+.foto-tel input[aria-invalid=true]{border-color:#C23B22}
+.foto-dlg .check{margin:0;color:var(--ink)}
+.foto-dlg .form-msg{margin:0;min-height:0}
+.foto-dlg .form-msg.ok{color:#1B7F4B}.foto-dlg .form-msg.err{color:#C23B22}
 .foto-mas{display:flex;flex-wrap:wrap;gap:4px 14px}

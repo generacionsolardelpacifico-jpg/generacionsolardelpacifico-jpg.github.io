@@ -1,0 +1,35 @@
+// Guarda en Supabase lo que la persona decide enviar: contactos, fotos de recibo y cálculos.
+// La clave es la pública (publishable), hecha para ir en la página: solo deja insertar; no puede leer ni borrar.
+// Si Supabase falla, la página sigue funcionando por WhatsApp: quien llama decide qué hacer con el error.
+(() => {
+  const BASE = "https://hwwuhxkqldzaojcuzwbd.supabase.co", KEY = "sb_publishable_Cer3s6GLnm-gXip-IxHzbw_bc8zybKj";
+  const post = (path, body, type) =>
+    fetch(BASE + path, { method: "POST", headers: { apikey: KEY, "Content-Type": type, Prefer: "return=minimal" }, body })
+      .then(r => { if (!r.ok) throw new Error("Supabase " + r.status); });
+
+  // Deja la fila como la espera la tabla "solicitudes": textos recortados, vacíos como null.
+  function fila(d) {
+    const o = {};
+    for (const [k, v] of Object.entries({ ...d, ref: window.gspRef }))
+      o[k] = typeof v === "string" ? v.trim().slice(0, 500) || null : typeof v === "number" ? (isFinite(v) ? Math.round(v * 100) / 100 : null) : v ?? null;
+    return o;
+  }
+  window.gspGuardar = d => post("/rest/v1/solicitudes", JSON.stringify(fila(d)), "application/json");
+
+  // La foto se pasa a JPG de máximo 1800 px: pesa menos y pierde los datos ocultos de la cámara (ubicación).
+  async function aJpg(file) {
+    const img = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+    if (!blob) throw new Error("No se pudo preparar la foto");
+    return blob;
+  }
+  // Sube la foto al almacén privado "recibos" y devuelve el nombre con el que quedó.
+  window.gspSubirFoto = async file => {
+    const nombre = crypto.randomUUID() + ".jpg";
+    await post("/storage/v1/object/recibos/" + nombre, await aJpg(file), "image/jpeg");
+    return nombre;
+  };
+  if (typeof module !== "undefined") module.exports = { fila }; // para la prueba
+})();

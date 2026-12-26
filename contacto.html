@@ -57,7 +57,7 @@
       <div class="final">
         <div class="final-box">
           <h2>Cuéntanos de tu proyecto</h2>
-          <p>Llena estos datos y se abre WhatsApp con tu mensaje listo para enviar.</p>
+          <p>Llena estos datos: guardamos tu solicitud y se abre WhatsApp con tu mensaje listo para enviar.</p>
           <form class="lead-form" id="contactForm" novalidate>
             <div class="fields">
               <label>Nombre<input name="nombre" autocomplete="name" required maxlength="80"></label>
@@ -121,9 +121,11 @@
 </footer>
 
 <script src="medicion.js"></script>
+<script src="datos.js"></script>
 <script src="foto.js"></script>
 <script>
-// Formulario de contacto: sin servidor. Arma el mensaje y abre WhatsApp para que la persona lo envíe.
+// Formulario de contacto: guarda la solicitud en Supabase (datos.js) y abre WhatsApp con el mensaje armado.
+// Si guardar falla, WhatsApp sigue funcionando igual.
 (() => {
   const f = document.getElementById("contactForm"), msg = f.querySelector(".form-msg");
   f.addEventListener("submit", e => {
@@ -147,6 +149,8 @@
     open("https://wa.me/573189132515?text=" + encodeURIComponent(text), "_blank", "noopener");
     msg.className = "form-msg ok";
     msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
+    gspGuardar({ origen: "contacto", lugar: "contacto", nombre: v("nombre"), telefono: v("telefono"), ciudad: v("ciudad"), tipo: v("tipo"), operador: v("operador"), mensaje: v("mensaje"), acepto: true })
+      .then(() => (msg.textContent = "Listo. Guardamos tu solicitud y abrimos WhatsApp con tu mensaje para que lo envíes."), () => {});
   });
 })();
 </script>

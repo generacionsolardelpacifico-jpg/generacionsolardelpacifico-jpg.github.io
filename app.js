@@ -594,7 +594,10 @@
     if (a.getAttribute("aria-disabled") === "true") return e.preventDefault();
     track(a.dataset.track, { place: a.dataset.place || "", califica: R.califica });
     if (a.dataset.wa || a.id === "waGo") { a.target = "_blank"; a.rel = "noopener"; }
+    if (a.dataset.wa === "simulacion") window.gspGuardar?.({ origen: "calculo", lugar: a.dataset.place, ...calcFila() }).catch(() => {}); // cálculo sin datos personales
   });
+  // Los números de la calculadora, como los guarda la tabla "solicitudes" (datos.js).
+  const calcFila = () => ({ operador: state.operador, kwh: state.kwh, tarifa: state.tarifa, contribucion: state.contribucion, gasto_mes: R.gastoMes, fuga5: R.fuga5, inversion: R.inversion, paneles: R.paneles });
 
   // Botón flotante con autorización de datos (Habeas Data)
   const fab = $("#waFab"), sheet = $("#waSheet"), waOk = $("#waOk"), waGo = $("#waGo");
@@ -607,8 +610,7 @@
   waOk.addEventListener("change", () => waGo.setAttribute("aria-disabled", !waOk.checked));
   addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) { sheet.hidden = true; fab.setAttribute("aria-expanded", false); fab.focus(); } });
 
-  // Formulario corto: sin servidor, arma el mensaje y abre WhatsApp.
-  // shortcut: no guarda leads; conectar a un CRM o servicio de formularios cuando GSP lo tenga.
+  // Formulario corto: guarda el contacto con sus números en Supabase (datos.js) y abre WhatsApp con el mensaje armado.
   const lf = $("#leadForm"), msg = $(".form-msg", lf);
   lf.addEventListener("submit", e => {
     e.preventDefault();
@@ -629,6 +631,8 @@
     open(wa(`${resumen()}\nMi nombre: ${f.nombre.trim()} · Celular: ${f.telefono.trim()}`), "_blank", "noopener");
     msg.className = "form-msg ok";
     msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
+    window.gspGuardar?.({ origen: "contacto", lugar: "formulario", nombre: f.nombre, telefono: f.telefono.trim(), acepto: true, ...(touched ? calcFila() : {}) })
+      .then(() => (msg.textContent = "Listo. Guardamos tu solicitud y abrimos WhatsApp con tu mensaje para que lo envíes."), () => {});
     setPose("cheer", { happy: true });
   });
   $$("input", lf).forEach(i => i.addEventListener("input", () => i.removeAttribute("aria-invalid")));

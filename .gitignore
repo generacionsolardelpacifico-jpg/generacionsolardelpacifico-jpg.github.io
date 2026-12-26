@@ -1,6 +1,6 @@
 # Material interno: no va a la página publicada
 GUION-*
-calc.test.js
+*.test.js
 flow/
 src/
 .claude/
