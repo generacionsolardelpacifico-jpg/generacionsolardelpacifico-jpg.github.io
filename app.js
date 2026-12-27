@@ -227,8 +227,9 @@
     $$(".voice-toggle").forEach(b => b.setAttribute("aria-pressed", voiceOn && unlocked));
     cap.classList.toggle("on", !!cur);
     cap.classList.toggle("rest", false);
+    cap.classList.toggle("mute", busy && voiceOn && !unlocked);
     clearTimeout(restT);
-    if (cur && !busy) restT = setTimeout(() => { cap.classList.add("rest"); glideNow(); }, 5000); // ya lo dijo: deja ver la página
+    if (cur && !busy) restT = setTimeout(() => { cap.classList.add("rest"); glideNow(); }, innerWidth < 821 ? 3000 : 5000); // ya lo dijo: deja ver la página
     capCueT.textContent = busy ? (voiceOn && unlocked ? "Espera, te estoy explicando" : voiceOn ? "Toca para oír a Volti" : "Volti te lo cuenta por escrito") : o.cue || "Sigue bajando";
     capCue.classList.toggle("go", !busy);
     capCue.classList.toggle("act", !busy && !!o.go);
@@ -316,8 +317,6 @@
   }
   function enterZone() {
     if (guideOpen) return;
-    // En celular el inicio no tiene espacio para el subtítulo sin tapar los botones: Volti saluda y habla cuando tocan "Escucha a Volti".
-    if (zone === "hero" && innerWidth < 821) { if (cur?.lines !== ZONES.hero) { hush(); setPose("wave", { happy: true }); } return; }
     if (si(zone) >= 0) speakStation(si(zone));
     else if (zone === "calculadora") calcSay();
     else narrate(ZONES[zone], zone === "contacto" ? { cue: "Escribir mi nombre", go: () => $("#leadForm input").focus() } : {});
@@ -348,23 +347,24 @@
   let V = null, T = {}, vRaf = 0, vLast = 0;
   function anchor() {
     const W = innerWidth, H = innerHeight, m = W < 821, s = si(zone);
-    const corner = right => (m ? { x: right ? W - 136 : 56, y: H - 6, h: 118, cap: "up" } : { x: right ? W - 166 : 104, y: H - 10, h: 180, cap: "side" });
+    // En celular Volti va abajo y el subtítulo a su lado, no encima: tapa la mitad. "sube" levanta el globo hasta su cara cuando Volti es grande.
+    const lado = (x, h, sube = 0) => ({ x, y: H - 4, h, cap: "side", sube, cw: Math.min(310, (x > W / 2 ? x : W - x) - h * 0.3 - 10) });
+    const corner = right => (m ? lado(42, 106) : { x: right ? W - 166 : 104, y: H - 10, h: 180, cap: "side" });
     if (guideOpen) return m ? corner(true) : { x: W * 0.8, y: H - 14, h: Math.min(H * 0.42, 340), cap: "up" };
     if (zone === "hero") {
       if (!m) return { x: W * 0.77, y: H * 0.98, h: Math.min(H * 0.6, 520, W * 0.42), cap: "up" }; // en pantallas angostas no invade la columna del texto
-      // en celular Volti se para justo debajo de los botones, al lado de "Escucha a Volti", del tamaño que quepa
-      const b = heroBottom || H - 140, h = clamp(H - 8 - b, 72, 132);
-      return { x: 8 + h * 0.4, y: Math.min(H - 6, b + 2 + h), h, cap: "up" };
+      const h = clamp(H - 12 - (heroBottom || H - 300), 170, 400); // en celular, todo el alto que queda bajo el botón
+      return lado(W - h * 0.3, h, 0.36);
     }
     if (s >= 0) return m ? corner(s % 2 === 1) : { x: W * (s % 2 ? 0.84 : 0.16), y: H * 0.97, h: Math.min(H * 0.4, 340), cap: "up" };
     if (zone === "socio") { // Volti grande, del lado contrario a la frase
       const izq = beats[pBeat].classList.contains("r");
-      return m ? { x: izq ? 78 : W - 78, y: H - 6, h: Math.min(H * 0.27, 230), cap: "up" } : { x: W * (izq ? 0.2 : 0.8), y: H * 0.97, h: Math.min(H * 0.6, 540), cap: "up" };
+      return m ? lado(izq ? 74 : W - 74, Math.min(H * 0.32, 250), 0.3) : { x: W * (izq ? 0.2 : 0.8), y: H * 0.97, h: Math.min(H * 0.6, 540), cap: "up" };
     }
     if (zone === "calculadora") return m ? corner(false) : { x: W - 176, y: H - 10, h: 230, cap: "side" };
     return corner(ORDER.indexOf(zone) % 2 === 0);
   }
-  // El inicio se encoge lo justo para caber en pantallas bajas: en celular deja sitio a Volti bajo los botones; en computador, a las fotos del borde.
+  // El inicio se encoge lo justo para caber en pantallas bajas: en celular deja sitio a Volti grande bajo el botón; en computador, a las fotos del borde.
   let heroBottom = 0;
   function fitHero() {
     heroCopy.style.setProperty("--hz", 1);
@@ -373,13 +373,14 @@
     const m = innerWidth < 821, last = m ? $(".hero-actions") : hello;
     // el margen de arriba (bajo el menú) no se encoge; el resto sí
     const pad = parseFloat(getComputedStyle(heroCopy).paddingTop), nat = last.offsetTop + last.offsetHeight - pad;
-    const k = clamp((innerHeight - (m ? 136 : 72) - pad) / nat, m ? 0.8 : 0.72, 1);
+    const k = clamp((innerHeight - (m ? 270 : 72) - pad) / nat, m ? 0.8 : 0.72, 1);
     heroCopy.style.setProperty("--hz", k);
     heroBottom = pad + nat * k;
   }
   function place(snap) {
     T = anchor();
     T.s = T.h / vstage.offsetHeight;
+    cap.style.setProperty("--capw", (T.cw || 0) + "px"); // solo lo usa el celular
     VS.side = T.x < innerWidth / 2 ? 1 : -1;
     VS.sunny = !isDark(zone);
     if (!V || snap || reduce) V = { x: T.x, y: T.y, s: T.s };
@@ -398,11 +399,11 @@
     const W = innerWidth, w = vstage.offsetWidth, h = vstage.offsetHeight, vw = w * V.s, vh = h * V.s;
     vstage.style.transform = `translate(${V.x - w / 2}px,${V.y - h}px) scale(${V.s})`;
     // el subtítulo: encima de Volti cuando hay espacio reservado; si no, a su lado
-    const up = T.cap === "up" || W < 821, left = V.x > W / 2, cw = cap.offsetWidth;
-    const x = up ? clamp(V.x - cw / 2, 12, W - cw - 12) : left ? V.x - vw / 2 - 6 : V.x + vw / 2 + 6;
+    const up = T.cap === "up", m = T.cw > 0, left = V.x > W / 2, cw = cap.offsetWidth;
+    const x = m ? V.x + (left ? -0.3 : 0.3) * vh : up ? clamp(V.x - cw / 2, 12, W - cw - 12) : left ? V.x - vw / 2 - 6 : V.x + vw / 2 + 6;
     cap.dataset.pos = up ? "up" : left ? "left" : "right";
     cap.style.setProperty("--tail", clamp(V.x - x, 28, cw - 28) + "px");
-    cap.style.transform = `translate(${x}px,${up ? V.y - vh * 0.9 : V.y - vh * 0.34}px)`;
+    cap.style.transform = `translate(${x}px,${up ? V.y - vh * 0.9 : V.y - vh * (m ? T.sube : 0.34) - (m ? 6 : 0)}px)`;
     if (far) vRaf = requestAnimationFrame(glide);
   }
 
@@ -503,7 +504,7 @@
     calcSay();
     // en celular, el campo que sigue sube a la parte libre de la pantalla (abajo están Volti y su subtítulo)
     const r = $(n === 5 ? ".res-fuga" : step(n)).getBoundingClientRect();
-    if (innerWidth < 821 && (r.bottom > innerHeight - 280 || r.top < 90)) scrollToY(scrollY + r.top - 110);
+    if (innerWidth < 821 && (r.bottom > innerHeight - 170 || r.top < 70)) scrollToY(scrollY + r.top - 84);
   }
   const later = n => { clearTimeout(stepT); stepT = setTimeout(() => calcGo(n), 1300); }; // deja terminar de escribir
 
@@ -950,7 +951,22 @@
       { k: l.key, t: () => lineText(l), spot: l.spot, pose: [p, o], on: l.on, hold: l.val ? 1600 : 0, num: l.num },
       { k: l.key + "b", t: l.more, spot: l.spot2 || l.spot, pose: [p === "present" ? "point" : "present", o], on: l.on2 },
       ...(l.extra || []).map(x => ({ k: x.key, t: () => lineText(x), spot: x.spot, pose: ["point", o], on: x.on, hold: 1600, num: x.num })),
-    ]);
+    ], i === N - 1 ? { cue: "Ver mi plan y contactos", go: abrirPlan, end: finRecorrido } : {});
+  }
+  // Al terminar el recorrido se abre tu-plan.html con los números de la persona: ahí deja sus datos y se le avisa a Meta (lead_calificado).
+  function abrirPlan() {
+    try {
+      sessionStorage.setItem("gsp_plan", JSON.stringify({ nuevo: true, propio: touched, califica: R.califica, fila: calcFila(), resumen: resumen(),
+        ver: { planta: R.paneles + " paneles", ahorro: money(R.ahorroMes), inversion: cop(R.inversion), retorno: num(R.retorno, 1) + " años" } }));
+    } catch {}
+    location.href = "tu-plan.html";
+  }
+  // Se abre sola una vez por visita: si la persona se devuelve a la página, no la vuelve a sacar.
+  function finRecorrido() {
+    const me = cur;
+    let ya = false;
+    try { ya = !!sessionStorage.getItem("gsp_plan"); } catch {}
+    if (!ya) setTimeout(() => cur === me && zone === "e" + (N - 1) && !document.hidden && abrirPlan(), 1500);
   }
   // La cámara de cada escena se acerca mientras la etapa entra en pantalla.
   function camera(i, q) {

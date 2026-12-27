@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu plan solar | Generación Solar del Pacífico</title>
+<meta name="description" content="Los números de tu recorrido y cómo hablar con un asesor de Generación Solar del Pacífico.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A334B">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Generación Solar del Pacífico">
+<meta property="og:locale" content="es_CO">
+<meta property="og:title" content="Tu plan solar | Generación Solar del Pacífico">
+<meta property="og:description" content="Los números de tu recorrido y cómo hablar con un asesor de Generación Solar del Pacífico.">
+<link rel="canonical" href="https://www.generacionsolardelpacifico.com/tu-plan.html">
+<meta property="og:url" content="https://www.generacionsolardelpacifico.com/tu-plan.html">
+<meta property="og:image" content="https://www.generacionsolardelpacifico.com/assets/og.jpg">
+<link rel="icon" href="favicon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="assets/logo/icono-color.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#contenido">Ir al contenido</a>
+
+<header class="nav on-dark">
+  <a href="index.html" class="nav-logo" aria-label="Generación Solar del Pacífico, inicio">
+    <img class="logo-dark" src="assets/logo/logo-color.svg" alt="" width="140" height="52">
+    <img class="logo-light" src="assets/logo/logo-blanco-amarillo.svg" alt="Generación Solar del Pacífico" width="140" height="52">
+  </a>
+  <nav class="nav-links" aria-label="Principal"><a href="index.html">Inicio</a><a href="index.html#calculadora">Calculadora</a><a href="index.html#obra">Así lo hacemos</a><a href="nosotros.html">Nosotros</a><a href="contacto.html">Contacto</a></nav>
+  <a class="btn btn-sun btn-sm" href="https://wa.me/573189132515?text=Hola%20GSP%2C%20quiero%20enviarles%20la%20foto%20de%20mi%20recibo%20de%20energ%C3%ADa%20para%20saber%20cu%C3%A1nto%20puedo%20liberar%20con%20energ%C3%ADa%20solar." target="_blank" rel="noopener" data-ev="whatsapp_click" data-place="nav"><svg class="i-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3z"/></svg><span>Enviar recibo</span></a>
+</header>
+
+<main id="contenido">
+<!-- Se abre sola al terminar el recorrido de Volti (app.js, abrirPlan). No va en el mapa del sitio: es la página que cuenta los leads calificados. -->
+<section class="fin-pg">
+  <div class="fin-soles" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i></div>
+  <div class="wrap fin-top">
+    <div>
+      <p class="kicker">Terminaste el recorrido</p>
+      <h1>Tu plan está listo. Ahora lo revisa un asesor.</h1>
+      <div class="fin-volti">
+        <div class="vstage" id="vstage" aria-hidden="true"><canvas id="vcanvas"></canvas></div>
+        <div class="fin-dice"><p>¿Me envías una foto de tu recibo? Un asesor revisa tus números y el cupo de tu transformador, sin costo.</p><button type="button" class="link" id="oir">Oír a Volti</button></div>
+      </div>
+      <div id="plan" hidden>
+        <div class="fin-nums">
+          <div style="--i:0"><b data-v="planta"></b><span>de 725 W</span></div>
+          <div style="--i:1"><b data-v="ahorro"></b><span>ahorro al mes</span></div>
+          <div style="--i:2"><b data-v="inversion"></b><span>inversión de contado</span></div>
+          <div style="--i:3"><b data-v="retorno"></b><span>de retorno</span></div>
+        </div>
+        <p class="fin-nota"><span id="nota"></span> <a href="index.html#calculadora">Cambiar mis datos</a></p>
+      </div>
+    </div>
+    <div class="fin-form">
+      <h2>¿A quién le escribimos?</h2>
+      <p>Guardamos tu solicitud y se abre WhatsApp con tu mensaje listo para enviar.</p>
+      <form class="lead-form" id="planForm" novalidate>
+        <div class="fields">
+          <label>Nombre<input name="nombre" autocomplete="name" required maxlength="80"></label>
+          <label>Celular<input name="telefono" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9 +]{7,15}" maxlength="15"></label>
+          <label class="full">Ciudad o municipio (opcional)<input name="ciudad" autocomplete="address-level2" maxlength="60"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="acepto" required> <span>Autorizo a Generación Solar del Pacífico S.A.S. a tratar mis datos para contactarme, según la <a href="politica-de-datos.html" target="_blank">política de tratamiento de datos</a> (Ley 1581 de 2012).</span></label>
+        <p class="form-msg" role="status" aria-live="polite"></p>
+        <button class="btn btn-sun btn-block" type="submit">Quiero que me contacten</button>
+      </form>
+      <button type="button" class="btn btn-line btn-block" data-foto="tu-plan" style="margin-top:8px">Tomar foto de mi recibo</button>
+    </div>
+  </div>
+</section>
+<div class="pg">
+  <div class="wrap">
+    <p class="kicker">Canales directos</p>
+    <h2>O háblanos tú primero</h2>
+    <div class="fin-canales">
+      <a style="--i:0" href="https://wa.me/573189132515?text=Hola%20GSP%2C%20quiero%20enviarles%20la%20foto%20de%20mi%20recibo%20de%20energ%C3%ADa%20para%20saber%20cu%C3%A1nto%20puedo%20liberar%20con%20energ%C3%ADa%20solar." target="_blank" rel="noopener" data-ev="whatsapp_click" data-place="tu-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3z"/></svg><b>WhatsApp</b><span>+57 318 913 2515</span></a>
+      <a style="--i:1" href="tel:+573189132515" data-ev="llamada_click" data-place="tu-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/></svg><b>Llámanos</b><span>+57 318 913 2515</span></a>
+      <a style="--i:2" href="mailto:gerencia.gspacifico@gmail.com" data-ev="correo_click" data-place="tu-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="M3 7l9 7 9-7"/></svg><b>Correo</b><span>gerencia.gspacifico@gmail.com</span></a>
+      <a style="--i:3" href="https://www.google.com/maps/search/?api=1&query=Calle%2042%20%23%2070-116%2C%20Cali%2C%20Valle%20del%20Cauca" target="_blank" rel="noopener" data-ev="mapa_click" data-place="tu-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><b>Oficina</b><span>Calle 42 # 70-116, oficina 403, Cali</span></a>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <img src="assets/logo/logo-blanco-amarillo.svg" alt="Generación Solar del Pacífico" width="170" height="63" loading="lazy">
+      <p>No vendemos paneles solares: convertimos un gasto fijo en un activo propio.</p>
+    </div>
+    <nav class="foot-col" aria-label="Empresa">
+      <b>Empresa</b>
+      <a href="energia-solar-empresas-cali.html">Energía solar para empresas</a>
+      <a href="paneles-solares-casas-fincas-cali.html">Paneles solares para casas y fincas</a>
+      <a href="nosotros.html">Nosotros</a>
+      <a href="contacto.html">Contáctanos</a>
+      <a href="index.html#calculadora">Calculadora</a>
+      <a href="index.html#obra">Así lo hacemos</a>
+      <a href="index.html#financiacion">Financiación</a>
+    </nav>
+    <nav class="foot-col" aria-label="Legal">
+      <b>Legal</b>
+      <a href="politica-de-datos.html">Tratamiento de datos personales</a>
+      <a href="politica-de-cookies.html">Política de cookies</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="garantia.html">Política de garantía</a>
+      <button type="button" data-cookies>Configurar cookies</button>
+    </nav>
+    <div class="foot-legal">
+      <p><b>Generación Solar del Pacífico S.A.S.</b></p>
+      <p>NIT 902.136.306-5</p>
+      <p>Calle 42 # 70-116, oficina 403, Cali, Valle del Cauca</p>
+      <p><a href="tel:+573189132515">+57 318 913 2515</a> · <a href="mailto:gerencia.gspacifico@gmail.com">gerencia.gspacifico@gmail.com</a></p>
+    </div>
+    <p class="fine">© 2026 Generación Solar del Pacífico S.A.S. Cifras de la calculadora estimadas y de referencia; el diagnóstico confirma las de tu proyecto.</p>
+  </div>
+</footer>
+
+<script src="medicion.js"></script>
+<script src="datos.js"></script>
+<script src="foto.js"></script>
+<script>
+// Final del recorrido: muestra el plan que dejó app.js en esta pestaña, avisa del lead calificado y guarda los datos de la persona.
+(() => {
+  const $ = s => document.querySelector(s);
+  let plan = null;
+  try { plan = JSON.parse(sessionStorage.getItem("gsp_plan")); } catch {}
+  if (plan) {
+    document.querySelectorAll("[data-v]").forEach(b => (b.textContent = plan.ver[b.dataset.v]));
+    $("#nota").textContent = plan.propio ? "Cifras de referencia con los datos que escribiste." : "Cifras del ejemplo de la calculadora: no escribiste tu consumo.";
+    $("#plan").hidden = false;
+    // Una sola vez por recorrido terminado: recargar la página o entrar directo no cuenta otro lead.
+    if (plan.nuevo) {
+      gspTrack(plan.califica ? "lead_calificado" : "recorrido_terminado", { datos: plan.propio ? "propios" : "ejemplo" });
+      try { sessionStorage.setItem("gsp_plan", JSON.stringify({ ...plan, nuevo: false })); } catch {}
+    }
+  }
+
+  // Volti: el mismo 3D del inicio, quieto en su sitio
+  const VS = (window.VS = { talk: false, pose: "cheer", happy: true, sunny: true, side: 1, move: 0, look: null, off: matchMedia("(prefers-reduced-motion: reduce)").matches });
+  const voz = new Audio("assets/voz/contacto.mp3");
+  const calla = () => { VS.talk = false; VS.pose = "present"; VS.happy = true; $("#oir").hidden = false; };
+  const habla = () => voz.play().then(() => { VS.talk = true; VS.happy = false; VS.pose = "present"; $("#oir").hidden = true; }).catch(() => {});
+  voz.onended = voz.onpause = calla;
+  $("#oir").addEventListener("click", habla);
+  if (plan?.nuevo) setTimeout(habla, 900); // si el navegador no deja sonar sin tocar, queda el botón
+  addEventListener("pagehide", () => voz.pause());
+
+  const f = $("#planForm"), msg = f.querySelector(".form-msg");
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    let ok = true;
+    f.querySelectorAll("input").forEach(i => {
+      const bad = !i.checkValidity() || (i.required && i.type !== "checkbox" && !i.value.trim());
+      i.setAttribute("aria-invalid", bad);
+      if (bad) ok = false;
+    });
+    if (!ok) {
+      msg.className = "form-msg err";
+      msg.textContent = "Revisa los campos marcados y acepta el tratamiento de datos.";
+      f.querySelector("[aria-invalid=true]").focus();
+      return;
+    }
+    const d = Object.fromEntries(new FormData(f)), v = k => (d[k] || "").trim();
+    const text = [plan?.propio ? plan.resumen : "Hola GSP, terminé el recorrido de Volti en la web y quiero que revisen mi recibo.", `Mi nombre: ${v("nombre")} · Celular: ${v("telefono")}`, v("ciudad") && `Ciudad: ${v("ciudad")}`, window.gspRef && `(Ref: ${gspRef})`].filter(Boolean).join("\n");
+    gspTrack("whatsapp_click", { place: "tu-plan" });
+    open("https://wa.me/573189132515?text=" + encodeURIComponent(text), "_blank", "noopener");
+    msg.className = "form-msg ok";
+    msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
+    VS.pose = "cheer"; VS.happy = true;
+    gspGuardar({ origen: "contacto", lugar: "tu-plan", nombre: v("nombre"), telefono: v("telefono"), ciudad: v("ciudad"), acepto: true, ...(plan?.propio ? plan.fila : {}) })
+      .then(() => (msg.textContent = "Listo. Guardamos tu solicitud y abrimos WhatsApp con tu mensaje para que lo envíes."), () => {});
+  });
+})();
+</script>
+<script type="module" src="volti3d.js"></script>
+</body>
+</html>

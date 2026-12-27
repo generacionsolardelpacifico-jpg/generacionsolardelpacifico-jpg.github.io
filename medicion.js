@@ -15,6 +15,14 @@
   const choice = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   gtag("consent", "default", consent("denied")); // Consent Mode de Google: todo negado hasta que acepten
 
+  // Lo que pasó en esta página antes de aceptar las cookies espera aquí; si no aceptan, nunca sale.
+  const antes = [];
+  function meta(event, data) {
+    if (!window.fbq) return antes.push([event, data]);
+    fbq("trackCustom", event, data);
+    if (event === "whatsapp_click") fbq("track", "Contact");
+    if (event === "solicitud_guardada") fbq("track", "Lead");
+  }
   let loaded = false;
   function load() {
     if (loaded) return;
@@ -27,6 +35,7 @@
       window._fbq = window._fbq || f; f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
       add("https://connect.facebook.net/en_US/fbevents.js");
       fbq("init", TR.metaPixel); fbq("track", "PageView");
+      antes.splice(0).forEach(a => meta(...a));
     }
   }
 
@@ -39,9 +48,7 @@
   // shortcut: solo navegador; la API de conversiones de Meta necesita un servidor que reenvíe estos eventos.
   window.gspTrack = (event, data = {}) => {
     dl.push({ event, ...data, ...(ref && { ref }) });
-    window.fbq?.("trackCustom", event, data);
-    if (event === "whatsapp_click") window.fbq?.("track", "Contact");
-    if (event === "solicitud_guardada") window.fbq?.("track", "Lead");
+    meta(event, data);
   };
 
   function banner() {
@@ -66,5 +73,9 @@
   });
 
   const c = choice();
-  if (c === "todas") load(); else if (!c) banner();
+  // En celular, el inicio es para Volti: el aviso sale al empezar a bajar. Mientras tanto no se carga nada de medición.
+  const story = document.getElementById("inicio");
+  if (c === "todas") load();
+  else if (!c && story && innerWidth < 821) addEventListener("scroll", function f() { if (scrollY > innerHeight * 0.4) { removeEventListener("scroll", f); choice() || banner(); } }, { passive: true });
+  else if (!c) banner();
 })();
