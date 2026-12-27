@@ -204,7 +204,7 @@
   // Si el navegador no deja sonar solo, sale la entrada (#hola): ahí cualquier toque, o intentar bajar, arranca a Volti con voz.
   const hola = $("#hola");
   let enHola = false;
-  function abreHola() { enHola = true; hola.hidden = false; setPose("wave", { happy: true }); place(true); $("#holaGo").focus({ preventScroll: true }); }
+  function abreHola() { enHola = true; hola.hidden = false; setPose("wave", { happy: true }); place(true); if (!reduce) { V.y += T.h; glideNow(); } $("#holaGo").focus({ preventScroll: true }); }
   function cierraHola() {
     if (!enHola) return;
     enHola = false;
@@ -384,7 +384,11 @@
     const lado = (x, h, sube = 0) => ({ x, y: H - 4, h, cap: "side", sube, cw: Math.min(310, (x > W / 2 ? x : W - x) - h * 0.3 - 10) });
     const corner = right => (m ? lado(42, 106) : { x: right ? W - 166 : 104, y: H - 10, h: 180, cap: "side" });
     if (guideOpen) return m ? corner(true) : { x: W * 0.8, y: H - 14, h: Math.min(H * 0.42, 340), cap: "up" };
-    if (zone === "hero" || enHola) {
+    if (enHola) { // Volti gigante: al lado de las letras en computador, debajo en celular
+      const p = $("#holaMudo"), top = m ? hola.firstElementChild.offsetTop + p.offsetTop + p.offsetHeight : 0;
+      return { x: W * (m ? 0.5 : 0.75), y: H * 1.05, h: m ? Math.min((H - top) * 1.16, W * 1.3) : Math.min(H * 1.16, W * 0.66), cap: "up" };
+    }
+    if (zone === "hero") {
       if (!m) return { x: W * 0.77, y: H * 0.98, h: Math.min(H * 0.6, 520, W * 0.42), cap: "up" }; // en pantallas angostas no invade la columna del texto
       const h = clamp(H - 12 - (heroBottom || H - 300), 170, 400); // en celular, todo el alto que queda bajo el botón
       return lado(W - h * 0.3, h, 0.36);
@@ -413,6 +417,9 @@
   }
   function place(snap) {
     T = anchor();
+    const antes = vstage.offsetHeight; // en la entrada el lienzo 3D crece de verdad; si solo se escalara, Volti saldría borroso
+    vstage.style.setProperty("--vb", enHola ? T.h + "px" : ""); // vacío = la medida normal
+    if (V) V.s *= antes / vstage.offsetHeight;
     T.s = T.h / vstage.offsetHeight;
     cap.style.setProperty("--capw", (T.cw || 0) + "px"); // solo lo usa el celular
     VS.side = T.x < innerWidth / 2 ? 1 : -1;

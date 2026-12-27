@@ -944,27 +944,38 @@ html.gliding,html.static{scroll-snap-type:none}
 .foto-mas{display:flex;flex-wrap:wrap;gap:4px 14px}
 
 /* ============ ENTRADA: el toque que el navegador exige para que suene la voz (Volti queda por encima) ============ */
-.hola{position:fixed;inset:0;z-index:56;display:flex;align-items:center;background:radial-gradient(70% 60% at 72% 62%,#14557a,var(--navy) 60%,#061f2e);color:#fff;cursor:pointer;touch-action:none;transition:opacity .4s}
+.hola{position:fixed;inset:0;z-index:56;display:flex;align-items:center;overflow:hidden;background:#FFD98A;color:var(--navy);cursor:pointer;touch-action:none;transition:opacity .4s}
 .hola[hidden]{display:none}.hola.bye{opacity:0}
-.hola-in{width:var(--wrap);margin:0 auto;padding-right:44%}
-.letrero{position:relative;display:grid;grid-template-columns:auto 1fr;gap:10px 22px;align-items:center;width:100%;padding:34px 36px;border:0;border-radius:34px;background:linear-gradient(135deg,#FFD866,var(--sun) 45%,var(--amber));color:var(--navy);font:inherit;text-align:left;cursor:pointer;animation:letrero-sube .8s var(--spring) both,letrero-luz 2s .8s ease-out infinite;transition:scale .25s var(--ease)}
-.letrero:hover{scale:1.02}.letrero:active{scale:.98}.letrero:focus-visible{outline:4px solid #fff;outline-offset:6px}
-.letrero:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%) 0/260% 100%;animation:letrero-brillo 3.4s 1s ease-in-out infinite;pointer-events:none}
-.letrero b{align-self:end;font-size:clamp(2.6rem,5vw,4.4rem);line-height:1;letter-spacing:-.04em;white-space:nowrap}
-.letrero>span{align-self:start;font-size:clamp(1.15rem,1.7vw,1.5rem);line-height:1.25;font-weight:600;text-wrap:balance}.letrero strong{font-weight:800}
-.mano{grid-row:span 2;width:clamp(84px,9vw,124px);overflow:visible}
-.mano path{fill:#fff;stroke:var(--navy);stroke-width:2.6;stroke-linejoin:round;transform-origin:50% 100%;animation:mano-toca 1.6s ease-in-out infinite}
-.mano .onda{fill:none;stroke:var(--navy);stroke-width:2.4;transform-origin:19px 13px;opacity:0;animation:mano-onda 1.6s ease-out infinite}.mano .onda + .onda{animation-delay:.22s}
-.con-mouse{display:none}@media (hover:hover) and (pointer:fine){.con-dedo{display:none}.con-mouse{display:inline}}
-.hola p{display:flex;align-items:center;gap:10px;margin:24px 0 0;font-size:1.15rem;font-weight:600}
-.hola p svg{width:26px;height:26px;fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hola .link{display:block;margin-top:14px;padding:10px 0;color:rgba(255,255,255,.8)}
-@keyframes letrero-sube{0%{opacity:0;transform:translateY(40px) scale(.9)}100%{opacity:1;transform:none}}
-@keyframes letrero-luz{0%{box-shadow:0 24px 60px -20px rgba(0,0,0,.6),0 0 0 0 rgba(250,185,28,.55)}100%{box-shadow:0 24px 60px -20px rgba(0,0,0,.6),0 0 0 28px rgba(250,185,28,0)}}
-@keyframes letrero-brillo{0%{background-position:130% 0}45%,100%{background-position:-60% 0}}
+.hola:before,.hola:after{content:"";position:absolute}
+.hola:before{inset:0;background:linear-gradient(95deg,rgba(255,226,160,.96) 12%,rgba(255,214,130,.72) 45%,rgba(255,196,84,.12) 78%),url(assets/fondos/etapa-09.webp) 60% 50%/cover;transform-origin:75% 40%;animation:hola-zoom 14s ease-in-out infinite alternate}
+.hola:after{left:74%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(rgba(255,255,255,.42) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 4%,transparent 46%);mask:radial-gradient(closest-side,#000 4%,transparent 46%);animation:hola-rayos 60s linear infinite}
+.hola-in{position:relative;z-index:1;width:min(1640px,88vw);margin:0 auto}
+.letrero{display:block;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.letrero:focus-visible{outline:4px solid var(--navy);outline-offset:14px;border-radius:12px}
+.letrero b{display:block;font-size:min(10.4vw,25svh);line-height:.95;letter-spacing:-.055em;font-weight:800}
+.letrero b.con-mouse{display:none}
+.letrero b>span{display:inline-block;white-space:nowrap}
+.letrero i{display:inline-block;font-style:normal;transform-origin:50% 90%;animation:letra-cae .75s calc(var(--i)*60ms + .15s) var(--spring) both,letra-ola 3s calc(var(--i)*90ms + 1.7s) ease-in-out infinite}
+.letrero b>span + span i{color:#fff;text-shadow:0 .012em 0 var(--navy),0 .024em 0 var(--navy),0 .036em 0 var(--navy),0 .05em 0 var(--navy),0 .1em .2em rgba(10,51,75,.45)}
+.mano{display:inline-block;width:.78em;height:.78em;margin-left:.14em;vertical-align:-.12em;overflow:visible;animation:letra-cae .75s .95s var(--spring) both}
+.mano path{fill:#fff;stroke:var(--navy);stroke-width:2.6;stroke-linejoin:round;transform-origin:50% 100%;animation:mano-toca 1.5s ease-in-out infinite}
+.mano .onda{fill:none;stroke:var(--navy);stroke-width:2.4;transform-origin:19px 13px;opacity:0;animation:mano-onda 1.5s ease-out infinite}.mano .onda + .onda{animation-delay:.2s}
+.hola-sub{display:block;max-width:23em;margin-top:1.5em;font-size:clamp(1.2rem,1.9vw,2.1rem);line-height:1.25;font-weight:600;text-wrap:balance;animation:hola-entra .7s 1.1s var(--ease) both}.hola-sub strong{font-weight:800}
+.hola p{display:flex;align-items:center;gap:12px;margin:26px 0 0;font-size:1.15rem;font-weight:700;animation:hola-entra .7s 1.3s var(--ease) both}
+.eco{display:flex;align-items:center;gap:4px;height:26px}.eco i{width:5px;height:100%;border-radius:3px;background:var(--navy);animation:eco .9s ease-in-out infinite alternate}
+.eco i:nth-child(2){animation-delay:-.5s}.eco i:nth-child(3){animation-delay:-.2s}.eco i:nth-child(4){animation-delay:-.7s}
+.hola .link{display:block;margin-top:10px;padding:10px 0;color:var(--navy);animation:hola-entra .7s 1.5s var(--ease) both}
+@media (hover:hover) and (pointer:fine){.letrero b.con-dedo{display:none}.letrero b.con-mouse{display:block}}
+@media (min-width:821px){.letrero b>span{display:block}}
+@keyframes letra-cae{0%{opacity:0;transform:translateY(-1.1em) rotate(-18deg) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes letra-ola{0%,34%,100%{transform:none}14%{transform:translateY(-.13em) rotate(-5deg) scale(1.05)}24%{transform:translateY(.02em) scale(1.04,.95)}}
+@keyframes hola-entra{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:none}}
+@keyframes hola-zoom{0%{transform:none}100%{transform:scale(1.12)}}
+@keyframes hola-rayos{0%{transform:none}100%{transform:rotate(360deg)}}
+@keyframes eco{0%{transform:scaleY(.25)}100%{transform:none}}
 @keyframes mano-toca{0%,100%{transform:translateY(5px) rotate(4deg)}35%{transform:none}45%{transform:scale(.94)}}
 @keyframes mano-onda{0%,38%{opacity:0;transform:scale(.4)}45%{opacity:1}100%{opacity:0;transform:scale(2)}}
-body:has(.hola:not([hidden])) .wa-float{visibility:hidden}
+body:has(.hola:not([hidden])) :is(.wa-float,.ck){visibility:hidden}
 
 /* ============ PÁGINA FINAL DEL RECORRIDO (tu-plan.html) ============ */
 .fin-pg{position:relative;overflow:hidden;background:var(--navy);color:#fff;padding:112px 0 64px}
@@ -1029,9 +1040,10 @@ body:has(.hola:not([hidden])) .wa-float{visibility:hidden}
   .cap.rest{padding:5px;max-width:calc(var(--capw,280px) - 62px)} /* deja libre el botón de WhatsApp */
   .wa-float{right:12px;bottom:12px;transition:opacity .25s,visibility .25s}.wa-fab{width:48px;height:48px}.wa-fab svg{width:24px;height:24px}
   body:has(.cap.on:not(.rest)) .wa-float:not(:has(.wa-sheet:not([hidden]))){opacity:0;visibility:hidden} /* mientras Volti habla, "Enviar recibo" sigue arriba */
-  .hola{align-items:flex-start}.hola-in{padding:max(36px,8svh) 0 0}
-  .letrero{padding:20px 18px;gap:8px 14px;border-radius:26px}.letrero b{font-size:clamp(2.3rem,11.5vw,3.2rem)}.letrero>span{font-size:1.15rem}.mano{width:78px}
-  .hola p{justify-content:center;margin-top:20px;font-size:1.05rem}.hola .link{margin:4px auto 0}
+  .hola{align-items:flex-start}.hola:after{left:50%;top:72%}.hola:before{background:linear-gradient(180deg,rgba(255,226,160,.95) 30%,rgba(255,206,110,.35) 75%),url(assets/fondos/etapa-09.webp) 78% 50%/cover}
+  .hola-in{width:auto;margin:0 18px;padding-top:max(26px,5svh);flex:1}
+  .letrero b{font-size:min(16.6vw,13svh)}.hola-sub{font-size:min(1.3rem,5vw);margin-top:.9em}
+  .hola p{margin-top:12px;font-size:1rem}.eco{height:20px}.hola .link{margin-top:0}
   /* inicio: titular corto y Volti grande */
   .hero-copy{padding-top:calc(66px / var(--hz,1))}
   .eyebrow{font-size:.7rem;letter-spacing:.07em;margin-bottom:8px}
