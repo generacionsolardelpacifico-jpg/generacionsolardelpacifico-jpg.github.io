@@ -889,6 +889,11 @@ html.gliding,html.static{scroll-snap-type:none}
 @media (max-width:560px){.foot-grid,.tiles-2,.pg-fotos{grid-template-columns:1fr}.datos{grid-template-columns:1fr;gap:2px}.datos dd{margin-bottom:10px}.ck div{flex-direction:column-reverse}}
 
 
+/* páginas de empresas y de casas/fincas */
+.pg-hero .final-btns{margin-top:24px}
+.legal.precio{max-width:920px}.precio td{white-space:nowrap}
+@media (max-width:560px){.precio table{min-width:0}.precio :is(th,td){padding:10px 6px}.precio :is(th,td):is(:nth-child(2),:nth-child(6)){display:none}.final-btns .btn{width:100%;padding-inline:14px}}
+
 /* ============ SOCIO SILENCIOSO: una frase grande a la vez, con su gráfico; Volti va del lado libre ============ */
 .partner-stage:before{content:"";position:absolute;inset:-20%;background:radial-gradient(45% 45% at 28% 42%,rgba(31,95,130,.6),transparent 70%);animation:pglow 12s ease-in-out infinite alternate}
 @keyframes pglow{to{transform:translate(18%,8%)}}

@@ -14,7 +14,9 @@
       o[k] = typeof v === "string" ? v.trim().slice(0, 500) || null : typeof v === "number" ? (isFinite(v) ? Math.round(v * 100) / 100 : null) : v ?? null;
     return o;
   }
-  window.gspGuardar = d => post("/rest/v1/solicitudes", JSON.stringify(fila(d)), "application/json");
+  // "solicitud_guardada" es la conversión de los anuncios: alguien dejó su celular (los cálculos anónimos no cuentan).
+  window.gspGuardar = d => post("/rest/v1/solicitudes", JSON.stringify(fila(d)), "application/json")
+    .then(() => { if (d.origen !== "calculo") window.gspTrack?.("solicitud_guardada", { origen: d.origen }); });
 
   // La foto se pasa a JPG de máximo 1800 px: pesa menos y pierde los datos ocultos de la cámara (ubicación).
   async function aJpg(file) {

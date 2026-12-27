@@ -1,6 +1,9 @@
 // Medición y aviso de cookies de todo el sitio (va en todas las páginas, antes de app.js).
 // Pon aquí los ID de las cuentas de GSP. Vacíos = no se carga nada. Con ID, solo se cargan si el visitante acepta.
 (() => {
+  // La copia de GitHub Pages manda al dominio propio, para que Google no vea dos sitios iguales.
+  if (location.hostname.endsWith("github.io")) return location.replace("https://www.generacionsolardelpacifico.com" + location.pathname + location.search + location.hash);
+
   const TR = {
     gtm: "",       // Google Tag Manager, p. ej. "GTM-XXXXXXX" (dentro van Google Analytics y las conversiones de Google Ads)
     metaPixel: "", // Píxel de Meta (Facebook e Instagram), p. ej. "1234567890123456"
@@ -27,10 +30,10 @@
     }
   }
 
-  // De qué anuncio llegó (utm_source / utm_medium / utm_campaign de la URL). No se guarda: solo vive en esta página.
-  // shortcut: se pierde al pasar a otra página del sitio; guardarlo en sessionStorage si la pauta lleva a páginas internas.
+  // De qué anuncio llegó (utm_source / utm_medium / utm_campaign de la URL). Dura hasta que se cierra la pestaña, para no perderlo al pasar de una página a otra.
   const q = new URLSearchParams(location.search);
-  const ref = ["utm_source", "utm_medium", "utm_campaign"].map(k => q.get(k)).filter(Boolean).join(" / ").replace(/[^\w .\/-]/g, "").slice(0, 80);
+  let ref = ["utm_source", "utm_medium", "utm_campaign"].map(k => q.get(k)).filter(Boolean).join(" / ").replace(/[^\w .\/-]/g, "").slice(0, 80);
+  try { ref ? sessionStorage.setItem("gsp_ref", ref) : (ref = sessionStorage.getItem("gsp_ref") || ""); } catch {}
   window.gspRef = ref;
 
   // shortcut: solo navegador; la API de conversiones de Meta necesita un servidor que reenvíe estos eventos.
@@ -38,6 +41,7 @@
     dl.push({ event, ...data, ...(ref && { ref }) });
     window.fbq?.("trackCustom", event, data);
     if (event === "whatsapp_click") window.fbq?.("track", "Contact");
+    if (event === "solicitud_guardada") window.fbq?.("track", "Lead");
   };
 
   function banner() {
