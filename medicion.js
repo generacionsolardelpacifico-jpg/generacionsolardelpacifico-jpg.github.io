@@ -5,7 +5,7 @@
   if (location.hostname.endsWith("github.io")) return location.replace("https://www.generacionsolardelpacifico.com" + location.pathname + location.search + location.hash);
 
   const TR = {
-    gtm: "",       // Google Tag Manager, p. ej. "GTM-XXXXXXX" (dentro van Google Analytics y las conversiones de Google Ads)
+    gtm: "GTM-PNH3N9QQ", // Google Tag Manager, p. ej. "GTM-XXXXXXX" (dentro van Google Analytics y las conversiones de Google Ads)
     metaPixel: "", // Píxel de Meta (Facebook e Instagram), p. ej. "1234567890123456"
   };
   const KEY = "gsp_cookies"; // lo que eligió el visitante: "todas" o "necesarias"
