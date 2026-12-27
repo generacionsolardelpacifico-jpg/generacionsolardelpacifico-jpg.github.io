@@ -143,12 +143,12 @@
 
   // Volti: el mismo 3D del inicio, quieto en su sitio
   const VS = (window.VS = { talk: false, pose: "cheer", happy: true, sunny: true, side: 1, move: 0, look: null, off: matchMedia("(prefers-reduced-motion: reduce)").matches });
-  const voz = new Audio("assets/voz/contacto.mp3");
+  const TOQUES = ["pointerup", "click", "keydown"], voz = new Audio("assets/voz/contacto.mp3");
   const calla = () => { VS.talk = false; VS.pose = "present"; VS.happy = true; $("#oir").hidden = false; };
-  const habla = () => voz.play().then(() => { VS.talk = true; VS.happy = false; VS.pose = "present"; $("#oir").hidden = true; }).catch(() => {});
+  const habla = () => voz.play().then(() => { TOQUES.forEach(t => removeEventListener(t, habla));  VS.talk = true; VS.happy = false; VS.pose = "present"; $("#oir").hidden = true; }).catch(() => {});
   voz.onended = voz.onpause = calla;
   $("#oir").addEventListener("click", habla);
-  if (plan?.nuevo) setTimeout(habla, 900); // si el navegador no deja sonar sin tocar, queda el botón
+  if (plan?.nuevo) { TOQUES.forEach(t => addEventListener(t, habla)); setTimeout(habla, 900); } // si el navegador no deja sonar solo, habla al primer toque
   addEventListener("pagehide", () => voz.pause());
 
   const f = $("#planForm"), msg = f.querySelector(".form-msg");

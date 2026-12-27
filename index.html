@@ -52,6 +52,7 @@
 
 <!-- 1 · HERO: el billete de $156M por $66M (pinned, estilo tarjetas en abanico) -->
 <section class="story" id="inicio" aria-label="Inicio">
+  <span class="paso"></span><span class="paso"></span><span class="paso"></span>
   <div class="story-stage" id="storyStage">
     <div class="hero-copy" id="heroCopy">
       <p class="eyebrow">Cali y Valle del Cauca · Clientes EMCALI y CELSIA</p>
@@ -76,6 +77,12 @@
     <div class="story-mid" id="storyMid" aria-hidden="true">
       <h2 class="mid-h"><span class="w g">No</span> <span class="w g">es</span> <span class="w g">un</span> <span class="w">gasto</span> <span class="w">nuevo.</span><br><span class="w g">Esa</span> <span class="w g">plata</span> <span class="w"><span class="chip" id="chip"></span></span> <span class="w">ya</span> <span class="w">sale</span> <span class="w g">de</span> <span class="w g">tu</span> <span class="w">caja</span></h2>
       <p class="mid-p">Cada 30 días, hacia el operador de red. Con GSP, ese mismo flujo paga tu planta.</p>
+      <div class="flujo" id="flujo">
+        <div class="fl-caja"><svg viewBox="0 0 24 24"><path d="M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a2 2 0 01-2-2V6a2 2 0 012-2h11v3"/><circle cx="16" cy="13" r="1.3"/></svg><b>Tu caja</b><span>~$2M cada 30 días</span></div>
+        <div class="fl-via"><i></i><i></i><i></i></div><div class="fl-via"><i></i><i></i><i></i></div>
+        <div class="fl-card fl-red"><div class="fl-foto"><svg viewBox="0 0 48 48"><path d="M24 4L14 44M24 4l10 40M10 14h28M14 23h20M18 14l14 14M30 14L16 28M17 32l16 12M31 32L15 44"/></svg></div><b>Operador de red</b><span>Te quedan $0 en activos</span></div>
+        <div class="fl-card fl-gsp"><div class="fl-foto" id="flPlanta"></div><b>Tu planta</b><span>Con GSP, queda tuya</span></div>
+      </div>
     </div>
 
     <div class="window" id="window">
@@ -696,6 +703,14 @@
 <!-- Botón flotante de WhatsApp con autorización de datos (Habeas Data) -->
 <!-- Volti: un solo personaje que viaja por la página (3D si hay WebGL; si no, el dibujo) -->
 <div class="vstage" id="vstage" aria-hidden="true"><canvas id="vcanvas"></canvas><div class="volti pose-wave" data-volti></div></div>
+<div class="hola" id="hola" role="dialog" aria-modal="true" aria-labelledby="holaT" hidden>
+  <div class="hola-in">
+    <h2 id="holaT">Volti te explica tu recibo en voz alta</h2>
+    <p>Sube el volumen y toca la pantalla.</p>
+    <button type="button" class="btn btn-sun" id="holaGo">Empezar</button>
+    <button type="button" class="link" id="holaMudo">Entrar sin sonido</button>
+  </div>
+</div>
 <aside class="cap" id="cap" aria-label="Volti te explica">
   <div class="cap-fx" id="capFx" aria-hidden="true"></div>
   <p class="cap-text" id="capText" aria-hidden="true"></p>

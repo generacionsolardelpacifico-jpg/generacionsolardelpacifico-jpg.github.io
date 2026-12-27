@@ -92,7 +92,7 @@
       .then(bs => URL.createObjectURL(new Blob(bs, { type: "audio/mpeg" }))).catch(() => null));
     return id;
   }
-  function stopVoice() { voiceTok++; player.pause(); endVoice?.(false); }
+  function stopVoice() { voiceTok++; unlocking || player.pause(); /* pausar aquí cortaría el permiso de sonido que se está pidiendo */ endVoice?.(false); }
   // Resuelve true si el audio sonó completo.
   function playVoice(key) {
     stopVoice();
@@ -158,7 +158,7 @@
     reveal(reduce ? 1 : 0);
     VS.talk = true; drawn.classList.add("is-talking");
     sayF = 0;
-    const timer = reduce ? 0 : setInterval(() => reveal(sayF = clamp(mode === "read" ? (performance.now() - r0) / est
+    const timer = reduce ? 0 : setInterval(() => t === sayTok && reveal(sayF = clamp(mode === "read" ? (performance.now() - r0) / est
       : speaking && player.duration ? (player.currentTime + 0.12) / player.duration : 0)), 70);
     const nk = l.num && mode === "audio" ? warmNum(l.num()) : null; // la cifra se prepara mientras suena la frase
     const played = await playVoice(l.k);
@@ -178,6 +178,7 @@
   // opt: { cue: texto del botón al terminar, go: qué hace ese botón, end: acción al terminar }.
   async function narrate(lines, opt = {}, from = 0) {
     const me = (cur = { lines, opt, i: from, done: false });
+    sayF = 0; // que la animación no arranque con el avance de la frase anterior
     warm(lines.map(l => l.k));
     capUI();
     autoRun(me);
@@ -195,13 +196,28 @@
     zoneFrame(); // si el visitante ya bajó a otra sección mientras Volti hablaba, sigue allá
   }
   function hush() { cur = null; sayTok++; stopVoice(); VS.talk = false; drawn.classList.remove("is-talking"); spot(); capUI(); }
-  const resume = () => cur && !cur.done && narrate(cur.lines, cur.opt, cur.i);
+  const resume = () => { if (cur && !cur.done) { avF = 0; narrate(cur.lines, cur.opt, cur.i); } }; // la frase vuelve a empezar, y su animación con ella
 
   // Los navegadores solo dejan sonar audio tras un toque o una tecla: el primero, en cualquier parte, activa la voz de toda la página.
   const SILENCE = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAAA=";
   const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+  // Si el navegador no deja sonar solo, sale la entrada (#hola): ahí cualquier toque, o intentar bajar, arranca a Volti con voz.
+  const hola = $("#hola");
+  let enHola = false;
+  function abreHola() { enHola = true; hola.hidden = false; setPose("wave", { happy: true }); place(true); $("#holaGo").focus({ preventScroll: true }); }
+  function cierraHola() {
+    if (!enHola) return;
+    enHola = false;
+    hola.classList.add("bye"); // sigue atajando toques mientras se desvanece: el mismo toque no debe caer en un botón de abajo
+    setTimeout(() => (hola.hidden = true), 450);
+    place();
+    enterZone();
+  }
+  hola.addEventListener("wheel", e => e.preventDefault(), { passive: false });
+  hola.addEventListener("click", e => { if (e.target.closest("#holaMudo")) setVoice(false); cierraHola(); });
   function unlock(e) {
-    if (unlocked || unlocking) return;
+    if (unlocked || unlocking || e?.target.closest?.("#holaMudo")) return;
+    if (e?.type === "pointerdown" && e.pointerType !== "mouse") return; // con el dedo, el permiso llega al levantarlo
     unlocking = true;
     player.src = SILENCE;
     player.play().then(() => {
@@ -209,9 +225,10 @@
       unlockedAt = e ? performance.now() : 0;
       GESTURES.forEach(g => removeEventListener(g, unlock, true));
       capUI();
+      if (enHola) return cierraHola();
       if (!voiceOn) return;
       cur && !cur.done ? resume() : zone && !e?.target.closest?.("a,.cap-cue") && enterZone();
-    }).catch(() => {}).finally(() => (unlocking = false));
+    }).catch(() => e || abreHola()).finally(() => (unlocking = false));
   }
   GESTURES.forEach(g => addEventListener(g, unlock, true));
   document.addEventListener("visibilitychange", () => (document.hidden ? player.pause() : endVoice && unlocked && player.play().catch(() => {})));
@@ -230,7 +247,7 @@
     cap.classList.toggle("mute", busy && voiceOn && !unlocked);
     clearTimeout(restT);
     if (cur && !busy) restT = setTimeout(() => { cap.classList.add("rest"); glideNow(); }, innerWidth < 821 ? 3000 : 5000); // ya lo dijo: deja ver la página
-    capCueT.textContent = busy ? (voiceOn && unlocked ? "Espera, te estoy explicando" : voiceOn ? "Toca para oír a Volti" : "Volti te lo cuenta por escrito") : o.cue || "Sigue bajando";
+    capCueT.textContent = busy ? (voiceOn && unlocked ? (innerWidth < 821 ? "Explicando…" : "Espera, te estoy explicando") : voiceOn ? "Toca para oír a Volti" : "Volti te lo cuenta por escrito") : o.cue || "Sigue bajando";
     capCue.classList.toggle("go", !busy);
     capCue.classList.toggle("act", !busy && !!o.go);
     helloBtn.setAttribute("aria-pressed", busy && cur.lines === ZONES.hero && voiceOn && unlocked);
@@ -306,20 +323,24 @@
   const DARK = new Set(["ventana", "obra", "socio", "empresas"]);
   const isDark = z => DARK.has(z) || (si(z) >= 0 && stgs[si(z)].classList.contains("dark"));
   const keysOf = z => (si(z) >= 0 ? [LINES[si(z)].key, LINES[si(z)].key + "b", ...(LINES[si(z)].extra || []).map(x => x.key)] : z === "calculadora" ? CALC[calcStep]().map(l => l.k) : (ZONES[z] || []).map(l => l.k));
+  // El inicio son tres pantallas pegadas: en cuál va (0 a 2) y hacia dónde se mueve la persona. Un gesto corto basta para pasar.
+  let dir = 1, lastY = scrollY;
+  const enStory = () => -story.getBoundingClientRect().top / (story.offsetHeight / 3);
   function zoneAt() {
     const mid = innerHeight * 0.5;
     const hit = els => els.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
     const sec = hit(zoneEls);
     if (!sec) return null;
-    if (sec.id === "inicio") { const p = reduce ? 0 : progress(story); return p < 0.24 ? "hero" : p < 0.64 ? "historia" : "ventana"; }
+    if (sec.id === "inicio") return reduce ? "hero" : ["hero", "historia", "ventana"][clamp(dir > 0 ? Math.ceil(enStory() - 0.07) : Math.floor(enStory() + 0.07), 0, 2)];
     if (sec.id === "recorrido") { const s = hit(stgs); return s ? "e" + s.dataset.st : null; }
     return sec.id;
   }
   function enterZone() {
-    if (guideOpen) return;
+    if (guideOpen || enHola) return;
     if (si(zone) >= 0) speakStation(si(zone));
     else if (zone === "calculadora") calcSay();
-    else narrate(ZONES[zone], zone === "contacto" ? { cue: "Escribir mi nombre", go: () => $("#leadForm input").focus() } : {});
+    else narrate(ZONES[zone], zone === "contacto" ? { cue: "Escribir mi nombre", go: () => $("#leadForm input").focus() }
+      : zone === "ventana" ? { cue: "Calcular mi ahorro" } : zone === "hero" || zone === "historia" ? { end: sigue } : {});
   }
   function zoneFrame() {
     const z = guideOpen ? null : zoneAt();
@@ -329,18 +350,30 @@
       const r = zoneEl(zone).getBoundingClientRect();
       if ((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / innerHeight > 0.35) return;
     }
+    avF = z === "ventana" && ORDER.indexOf(zone) > ORDER.indexOf(z) ? 1 : 0; // al devolverse, la ventana ya está abierta
     zone = z;
     place();
     warm(keysOf(z).concat(keysOf(ORDER[ORDER.indexOf(z) + 1])));
     clearTimeout(zoneT);
     zoneT = setTimeout(enterZone, 150); // al pasar rápido por varias secciones no arranca en cada una
   }
+  // Cuánto va de lo que Volti dice en esta sección (0 a 1): con eso avanzan las animaciones. Nunca retrocede dentro de la misma sección.
+  let avF = 0;
+  function avance() {
+    if (zone) avF = Math.max(avF, !cur ? +!enHola : cur.lines !== ZONES[zone] ? 0 : cur.done ? 1 : (cur.i + sayF) / cur.lines.length);
+    return avF;
+  }
+  // El inicio es una sola historia de tres pantallas: al terminar una, pasa sola a la que sigue.
+  function sigue() {
+    const me = cur, z = zone;
+    if (!reduce) setTimeout(() => cur === me && zone === z && !document.hidden && goNext(), 1200);
+  }
   // El botón "Sigue bajando" lleva a la sección que sigue.
   function goNext() {
     const n = ORDER[ORDER.indexOf(zone) + 1];
     if (!n) return;
-    const top = el => el.getBoundingClientRect().top + scrollY, sp = p => top(story) + p * (story.offsetHeight - innerHeight);
-    scrollToY(n === "historia" || n === "ventana" ? (reduce ? top(zoneEl("calculadora")) : sp(n === "historia" ? 0.42 : 0.86)) : top(zoneEl(n)));
+    const top = el => el.getBoundingClientRect().top + scrollY, sp = i => top(story) + (i * story.offsetHeight) / 3;
+    scrollToY(n === "historia" || n === "ventana" ? (reduce ? top(zoneEl("calculadora")) : sp(n === "historia" ? 1 : 2)) : top(zoneEl(n)));
   }
 
   /* ---------- Dónde se para Volti en cada sección, y el subtítulo a su lado ---------- */
@@ -351,7 +384,7 @@
     const lado = (x, h, sube = 0) => ({ x, y: H - 4, h, cap: "side", sube, cw: Math.min(310, (x > W / 2 ? x : W - x) - h * 0.3 - 10) });
     const corner = right => (m ? lado(42, 106) : { x: right ? W - 166 : 104, y: H - 10, h: 180, cap: "side" });
     if (guideOpen) return m ? corner(true) : { x: W * 0.8, y: H - 14, h: Math.min(H * 0.42, 340), cap: "up" };
-    if (zone === "hero") {
+    if (zone === "hero" || enHola) {
       if (!m) return { x: W * 0.77, y: H * 0.98, h: Math.min(H * 0.6, 520, W * 0.42), cap: "up" }; // en pantallas angostas no invade la columna del texto
       const h = clamp(H - 12 - (heroBottom || H - 300), 170, 400); // en celular, todo el alto que queda bajo el botón
       return lado(W - h * 0.3, h, 0.36);
@@ -361,6 +394,7 @@
       const izq = beats[pBeat].classList.contains("r");
       return m ? lado(izq ? 74 : W - 74, Math.min(H * 0.32, 250), 0.3) : { x: W * (izq ? 0.2 : 0.8), y: H * 0.97, h: Math.min(H * 0.6, 540), cap: "up" };
     }
+    if (zone === "historia" && !m) return { x: W * 0.8, y: H * 0.97, h: Math.min(H * 0.5, 440), cap: "up" }; // a la izquierda va el dibujo
     if (zone === "calculadora") return m ? corner(false) : { x: W - 176, y: H - 10, h: 230, cap: "side" };
     return corner(ORDER.indexOf(zone) % 2 === 0);
   }
@@ -677,10 +711,28 @@
   const cards = $$(".card", fan), NC = cards.length;
   const jitter = cards.map((_, i) => [((i * 37) % 11) - 5, ((i * 53) % 9) - 4, ((i * 29) % 15) - 7]);
   function words(list, a, b, p) { list.forEach((w, i) => w.style.setProperty("--o", inv(a + ((b - a) * i) / list.length * 0.6, a + ((b - a) * (i + 4)) / list.length * 0.6 + (b - a) * 0.4, p))); }
-  let vidOn = false;
-  function storyFrame() {
-    if (reduce) return;
-    const p = progress(story), W = innerWidth, H = innerHeight, mobile = W < 821;
+  // La historia no la mueve el dedo sino la voz: al llegar a cada pantalla, "vp" avanza despacio hasta dejarla completa.
+  const flujo = $("#flujo"), planta = $("#flPlanta"), stage = $("#storyStage");
+  let vidOn = false, vp = 0, sRaf = 0, sLast = 0;
+  function meta() {
+    const f = avance();
+    if (!zone || zone === "hero") return clamp(enStory(), 0, 0.1);
+    if (zone === "historia") return 0.3 + 0.22 * f;
+    if (zone === "ventana") return f < 0.2 ? 0.52 + 1.2 * f : 0.76 + 0.24 * clamp((f - 0.2) / 0.4);
+    return 1;
+  }
+  function storyFrame() { if (!reduce && !sRaf) { sLast = performance.now(); sRaf = requestAnimationFrame(storyStep); } }
+  function storyStep(now) {
+    sRaf = 0;
+    const to = meta(), left = to - vp;
+    vp = Math.abs(left) < 0.0005 ? to : vp + left * (1 - Math.exp(-Math.min(60, now - sLast) / 380));
+    sLast = now;
+    drawStory(vp);
+    navFrame();
+    if (vp !== to || ((zone === "historia" || zone === "ventana") && cur && !cur.done)) sRaf = requestAnimationFrame(storyStep);
+  }
+  function drawStory(p) {
+    const W = innerWidth, H = innerHeight, mobile = W < 821;
     const cw = mobile ? 92 : clamp(W * 0.12, 130, 190), ch = cw * 1.333;
     fan.style.setProperty("--cw", cw + "px");
     const k = inv(0.03, 0.2, p);
@@ -688,29 +740,35 @@
     heroCopy.style.transform = `translateY(${-90 * eInOut(k)}px)`;
     heroCopy.style.visibility = hello.style.visibility = k >= 1 ? "hidden" : "";
     hello.style.opacity = 1 - k;
-    const s1 = eInOut(inv(0.02, 0.3, p)), s2 = eInOut(inv(0.3, 0.52, p)), s3 = inv(0.52, 0.78, p);
+    const s1 = eInOut(inv(0.02, 0.3, p)), s2 = eInOut(inv(0.16, 0.34, p)), s3 = inv(0.52, 0.78, p);
     const R0 = mobile ? W * 1.25 : W * 0.95, step = mobile ? 0.17 : 0.12;
-    const py = H * (mobile ? 0.24 : 0.26), PS = 0.95; // el montón queda debajo del titular
+    // las fotos se juntan en la tarjeta "Tu planta" del dibujo
+    const pr = planta.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const px = pr.left + pr.width / 2 - W / 2, py = pr.top - sr.top + pr.height / 2 - H / 2, PS = (pr.height * 0.88) / ch;
+    fan.style.opacity = mix(1, 0.35, inv(0.28, 0.34, p) - inv(0.43, 0.46, p));
+    flujo.style.opacity = inv(0.24, 0.32, p);
+    flujo.classList.toggle("hoy", p > 0.32 && p < 0.435);
+    flujo.classList.toggle("gsp", p >= 0.435);
     cards.forEach((c, i) => {
       const a = (i - (NC - 1) / 2) * step * mix(1, 1.35, s1);
       const fx = R0 * Math.sin(a), fy = H / 2 + ch * 0.18 + R0 * (1 - Math.cos(a)) - mix(0, H * 0.5, s1);
       const [jx, jy, jr] = jitter[i];
-      const x = mix(fx, jx * 3, s2), y = mix(fy, py + jy * 3, s2), r = mix((a * 180) / Math.PI, jr, s2), sc = mix(1, PS, s2);
+      const x = mix(fx, px + jx * 3, s2), y = mix(fy, py + jy * 3, s2), r = mix((a * 180) / Math.PI, jr, s2), sc = mix(1, PS, s2);
       c.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${sc})`;
       c.style.opacity = 1 - clamp(s3 * 5);
     });
-    words(midWords, 0.3, 0.5, p);
-    $(".mid-p").style.opacity = inv(0.44, 0.5, p);
+    words(midWords, 0.28, 0.4, p);
+    $(".mid-p").style.opacity = inv(0.42, 0.46, p);
     $("#storyMid").style.opacity = 1 - inv(0.52, 0.58, p);
     // la ventana crece desde el montón hasta ocupar la pantalla
     const e3 = eInOut(s3);
     win.classList.toggle("open", s3 > 0);
     const half = (ch * PS) / 2, cy = H / 2 + py;
-    win.style.setProperty("--ci", `${mix(cy - half, 0, e3)}px ${mix((W - cw * PS) / 2, 0, e3)}px ${mix(H - cy - half, 0, e3)}px`);
+    win.style.setProperty("--ci", `${mix(cy - half, 0, e3)}px ${mix(W / 2 - px - (cw * PS) / 2, 0, e3)}px ${mix(H - cy - half, 0, e3)}px ${mix(W / 2 + px - (cw * PS) / 2, 0, e3)}px`);
     win.style.setProperty("--cr", mix(18, 0, e3) + "px");
     words(t1, 0.7, 0.82, p);
     words(t2, 0.82, 0.95, p);
-    const wantVid = s3 > 0 && p < 1;
+    const wantVid = s3 > 0 && sr.bottom > 0;
     if (wantVid !== vidOn) {
       vidOn = wantVid;
       if (vidOn) { if (!winVid.src) winVid.src = winVid.dataset.src; winVid.play().catch(() => {}); } else winVid.pause();
@@ -734,7 +792,8 @@
     if (reduce) return;
     const r = partner.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
-    const p = progress(partner), k = PB.filter(t => p >= t).length - 1;
+    if (zone !== "socio" && beats[pBeat].classList.contains("on")) return;
+    const p = zone !== "socio" ? 0 : avance() < 1 ? avF * 0.88 : 1, k = PB.filter(t => p >= t).length - 1;
     if (k === pBeat && beats[k].classList.contains("on")) return;
     pBeat = k;
     beats.forEach((b, i) => { b.classList.toggle("on", i === k); b.classList.toggle("was", i < k); });
@@ -752,22 +811,24 @@
     if (reduce || innerWidth < 821) return;
     reel.style.transform = `translateX(${-progress(obra) * Math.max(0, reel.scrollWidth - innerWidth)}px)`;
   }
-  // Mientras Volti habla en estas secciones, la página avanza sola al ritmo de la voz: el carrete muestra los nueve pasos
-  // y las palabras grandes corren, sin que el visitante tenga que bajar. La rueda, el dedo o una tecla le devuelven el control.
-  const AUTO = { obra, socio: partner };
+  // Mientras Volti habla, cada animación avanza sola a su ritmo: la historia, las frases del socio y el carrete de la obra.
+  // En el carrete, la rueda, el dedo o una tecla le devuelven el control al visitante; si suelta, sigue solo.
   function autoRun(me) {
-    const el = AUTO[zone];
+    storyFrame();
+    if (zone === "socio") (function step() { partnerFrame(); cur === me && !me.done && requestAnimationFrame(step); })();
+    const el = zone === "obra" && obra;
     if (reduce || !el || me.lines !== ZONES[zone]) return;
-    const id = ++glideId, root = document.documentElement, cards = [...reel.children], swipe = el === obra && innerWidth < 821;
-    let shown = -1, last = performance.now();
+    const id = ++glideId, root = document.documentElement, cards = [...reel.children], swipe = innerWidth < 821;
+    let shown = swipe ? cards.filter(c => c.offsetLeft - 20 < reel.scrollLeft + 2).length - 1 : 0, last = performance.now();
+    const desde = swipe ? 0 : progress(obra);
     if (!swipe) root.classList.add("gliding");
     (function step(t) {
       if (id !== glideId) return;
       if (cur !== me) return root.classList.remove("gliding");
-      const np = me.done ? 1 : ((me.i + sayF) / me.lines.length) * (el === partner ? 0.88 : 1); // la última frase azul entra cuando Volti termina
+      const np = Math.max(desde, avance());
       if (swipe) { // en celular el carrete se desliza de lado: pasa de tarjeta en tarjeta
         const k = Math.min(cards.length - 1, Math.floor(np * cards.length));
-        if (k !== shown) reel.scrollTo({ left: cards[(shown = k)].offsetLeft - 20, behavior: "smooth" });
+        if (k > shown || !k && shown < 0) reel.scrollTo({ left: cards[(shown = k)].offsetLeft - 20, behavior: "smooth" });
         if (me.done) return;
       } else {
         const d = el.getBoundingClientRect().top + np * (el.offsetHeight - innerHeight);
@@ -1008,22 +1069,59 @@
   }
   // La rueda, el dedo o el teclado cancelan el viaje automático.
   ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, () => { glideId++; document.documentElement.classList.remove("gliding"); }, { passive: true }));
+  let quieto = 0;
+  ["wheel", "touchend", "keyup"].forEach(ev => addEventListener(ev, () => {
+    if (zone !== "obra") return;
+    clearTimeout(quieto);
+    quieto = setTimeout(() => {
+      const r = obra.getBoundingClientRect();
+      if (cur && !cur.done && zone === "obra" && (innerWidth < 821 || (r.top <= 1 && r.bottom >= innerHeight - 1))) autoRun(cur);
+    }, 1200);
+  }, { passive: true }));
   $$("[data-go]").forEach(b => b.addEventListener("click", () => { scrollToY(stationTop(+b.dataset.go)); }));
   $("[data-edit]").addEventListener("click", () => { scrollToY($("#calculadora").getBoundingClientRect().top + scrollY); });
+
+  // En celular, la foto de cada etapa crece hasta ocupar el alto que deja libre el texto (la etapa 2 lleva el recibo, con su medida).
+  function fotoAlta() {
+    stgs.forEach((s, i) => i !== 1 && s.style.setProperty("--sh", innerWidth < 821 && !reduce ? clamp(innerHeight - 156 - stCards[i].offsetHeight, innerHeight * 0.22, innerHeight * 0.46) + "px" : ""));
+  }
 
   /* ---------- Bucle de scroll ---------- */
   const nav = $("#nav"), dark = [$("#obra"), $("#socio"), $("#empresas"), $(".foot"), ...stgs.filter(s => s.classList.contains("dark"))];
   function frame() {
-    storyFrame(); partnerFrame(); obraFrame(); journeyFrame(); zoneFrame(); lookAt();
-    const onDark = dark.some(s => { const r = s.getBoundingClientRect(); return r.top <= 40 && r.bottom > 40; }) || win.classList.contains("open") && progress(story) > 0.62 && progress(story) < 1;
+    partnerFrame(); obraFrame(); journeyFrame(); zoneFrame(); storyFrame(); lookAt();
+    navFrame();
+  }
+  function navFrame() {
+    const onDark = dark.some(s => { const r = s.getBoundingClientRect(); return r.top <= 40 && r.bottom > 40; }) || win.classList.contains("open") && vp > 0.66 && story.getBoundingClientRect().bottom > 40;
     nav.classList.toggle("on-dark", onDark);
   }
   let ticking = false;
+  // Imán: al soltar a mitad de camino entre dos pantallas, la página termina de llegar a la que sigue. Así nadie se queda en medio ni se pasa.
+  let dedo = false, imanT = 0;
+  function iman() {
+    if (reduce || dedo || enHola || guideOpen || document.documentElement.classList.contains("gliding") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+    const H = innerHeight, y = scrollY, top = el => el.getBoundingClientRect().top + y, t0 = top(story), u = story.offsetHeight / 3;
+    const ys = [t0, t0 + u, t0 + 2 * u, ...[$("#calculadora"), ...stgs, obra, partner, $("#empresas")].map(top)];
+    const k = ys.findIndex(v => v > y + 3);
+    if (k < 1 || y - ys[k - 1] < 3) return;
+    const a = ys[k - 1], b = ys[k], una = b - a <= H * 1.12; // "una": la sección cabe en una pantalla
+    const ve = (H - (b - y)) / H, min = una ? 0.07 : 0.2; // cuánto se ve ya de la que sigue
+    if (ve <= 0) return;
+    scrollToY(dir > 0 ? (ve > min ? b : una ? a : b - H) : 1 - ve > min ? (una ? a : b - H) : b);
+  }
+  const suelta = ms => { clearTimeout(imanT); imanT = setTimeout(iman, ms); };
+  addEventListener("touchstart", () => { dedo = true; clearTimeout(imanT); }, { passive: true });
+  ["touchend", "touchcancel"].forEach(ev => addEventListener(ev, e => { dedo = e.touches.length > 0; suelta(160); }, { passive: true }));
+  addEventListener("scroll", () => {
+    if (Math.abs(scrollY - lastY) > 1) { dir = scrollY > lastY ? 1 : -1; lastY = scrollY; }
+    suelta(160);
+  }, { passive: true });
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } }, { passive: true });
-  addEventListener("resize", () => { obraSize(); fitHero(); frame(); place(true); });
+  addEventListener("resize", () => { obraSize(); fitHero(); fotoAlta(); frame(); place(true); });
 
   /* ---------- Inicio ---------- */
   unlock(); // si el navegador ya permite audio, no hace falta el toque
-  syncRange(); update(); obraSize(); fitHero(); frame(); place(true);
-  document.fonts?.ready.then(() => { obraSize(); fitHero(); frame(); place(true); });
+  syncRange(); update(); obraSize(); fitHero(); fotoAlta(); frame(); place(true);
+  document.fonts?.ready.then(() => { obraSize(); fitHero(); fotoAlta(); frame(); place(true); });
 })();
