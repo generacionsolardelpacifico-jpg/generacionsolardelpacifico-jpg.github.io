@@ -791,7 +791,7 @@
     if (!v || reduce) return;
     e.isIntersecting ? v.play().catch(() => {}) : v.pause();
   }), { rootMargin: "0px 200px" });
-  $$("[data-src]").forEach(li => vio.observe(li)); // carrete, galería y fondo de Empresas
+  $$("[data-src]:not(video)").forEach(li => vio.observe(li)); // carrete, galería y fondo de Empresas
 
   // De Empresas hacia abajo, cada bloque entra y dibuja sus gráficos cuando aparece en pantalla (estilos .rv / .vis).
   if (!reduce) {
@@ -834,15 +834,16 @@
     [0, "M300 0L682 192L548 200"],
   ];
   const tpl = $("#sceneTpl").content;
+  const fotos = []; // las fotos de las etapas (1,2 MB) se piden cuando la persona empieza a bajar, no al abrir la página
   stgs.forEach((s, i) => {
     const sc = $(".scene", s), p = (i + 0.5) / N;
     sc.append(tpl.cloneNode(true));
     if (i < FONDOS) {
       const src = `assets/fondos/etapa-${String(i + 1).padStart(2, "0")}.webp`, ph = new Image();
       ph.onload = () => s.classList.add("foto"); // si la foto no carga, queda la escena dibujada
-      ph.src = src;
       const [paga, ...ds] = FLUJO[i];
-      sc.insertAdjacentHTML("beforeend", `<svg class="stg-photo${paga ? " paga" : ""}" viewBox="0 0 1280 720" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><image href="${src}" width="1280" height="720"/>${ds.map(d => `<path class="fl-base" d="${d}"/><path class="fl" d="${d}"/>`).join("")}</svg>`);
+      fotos.push(() => { ph.src = src; $(".stg-photo image", sc).setAttribute("href", src); });
+      sc.insertAdjacentHTML("beforeend", `<svg class="stg-photo${paga ? " paga" : ""}" viewBox="0 0 1280 720" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><image width="1280" height="720"/>${ds.map(d => `<path class="fl-base" d="${d}"/><path class="fl" d="${d}"/>`).join("")}</svg>`);
     }
     sc.className = "scene " + STG[i][3];
     s.classList.toggle("dark", i === 0 || i >= 8);
@@ -858,6 +859,8 @@
     $(".stars", sc).innerHTML = stars;
     $$(".tree-pos", sc).forEach(g => g.setAttribute("transform", `translate(${g.dataset.x} ${hillY(+g.dataset.x) + 4})`));
   });
+  const pedirFotos = () => fotos.splice(0).forEach(f => f());
+  scrollY > 0 ? pedirFotos() : addEventListener("scroll", pedirFotos, { once: true, passive: true });
   const svgs = stgs.map(s => $(".scene-svg", s));
   // La etapa del recibo muestra el mismo recibo de ejemplo, y Volti lo acerca mientras lo explica.
   const paper2 = paper.cloneNode(true);

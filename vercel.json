@@ -1,6 +1,17 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "generacionsolardelpacifico.vercel.app"
+        }
+      ],
+      "destination": "https://www.generacionsolardelpacifico.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {

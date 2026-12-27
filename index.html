@@ -106,13 +106,13 @@
         </fieldset>
         <fieldset class="q" data-step="2">
           <legend><span class="qn">2</span>¿Cuántos kWh consumes al mes?</legend>
-          <div class="num-in"><input id="kwh" name="kwh" inputmode="numeric" autocomplete="off" value="1.821" aria-describedby="kwhHelp"><small>kWh / mes</small></div>
+          <div class="num-in"><input id="kwh" name="kwh" aria-label="Consumo en kWh al mes" inputmode="numeric" autocomplete="off" value="1.821" aria-describedby="kwhHelp"><small>kWh / mes</small></div>
           <input type="range" id="kwhRange" min="100" max="20000" step="10" value="1821" aria-label="Ajustar consumo en kWh">
           <p class="help" id="kwhHelp">Está en tu recibo como «Consumo» o «Energía activa». <button type="button" class="link" data-guide>¿Dónde lo leo?</button> <button type="button" class="link" data-foto="calculadora">Tomarle una foto y enviárnosla</button></p>
         </fieldset>
         <fieldset class="q" data-step="3">
           <legend><span class="qn">3</span>Tarifa por kWh (sin contribución)</legend>
-          <div class="num-in"><span>$</span><input id="tarifa" name="tarifa" inputmode="numeric" autocomplete="off" value="915"><small>por kWh</small></div>
+          <div class="num-in"><span>$</span><input id="tarifa" name="tarifa" aria-label="Tarifa por kWh en pesos" inputmode="numeric" autocomplete="off" value="915"><small>por kWh</small></div>
           <p class="help" id="otroHelp" hidden>Con otro operador, escribe el valor unitario que trae tu recibo: $915 es la referencia de Cali.</p>
           <label class="switch" data-step="4"><input type="checkbox" id="contrib" checked><span class="sw" aria-hidden="true"></span><span>Mi recibo paga <b>contribución del 20%</b> <small>(comercial, industrial o estrato 5–6)</small></span></label>
         </fieldset>
@@ -147,18 +147,18 @@
 <!-- RECORRIDO CON VOLTI -->
 <section class="journey" id="recorrido" aria-label="Tu recorrido solar con Volti">
   <ol class="track" aria-label="Etapas del recorrido">
-    <li><button data-go="0"><span>La fuga</span></button></li>
-    <li><button data-go="1"><span>Tu recibo</span></button></li>
-    <li><button data-go="2"><span>El sol</span></button></li>
-    <li><button data-go="3"><span>La red</span></button></li>
-    <li><button data-go="4"><span>Cupo</span></button></li>
-    <li><button data-go="5"><span>Tu planta</span></button></li>
-    <li><button data-go="6"><span>Llave en mano</span></button></li>
-    <li><button data-go="7"><span>Ahorro</span></button></li>
-    <li><button data-go="8"><span>El billete</span></button></li>
-    <li><button data-go="9"><span>Retorno</span></button></li>
-    <li><button data-go="10"><span>20 años</span></button></li>
-    <li><button data-go="11"><span>Tu plan</span></button></li>
+    <li><button data-go="0" aria-label="La fuga"><span>La fuga</span></button></li>
+    <li><button data-go="1" aria-label="Tu recibo"><span>Tu recibo</span></button></li>
+    <li><button data-go="2" aria-label="El sol"><span>El sol</span></button></li>
+    <li><button data-go="3" aria-label="La red"><span>La red</span></button></li>
+    <li><button data-go="4" aria-label="Cupo"><span>Cupo</span></button></li>
+    <li><button data-go="5" aria-label="Tu planta"><span>Tu planta</span></button></li>
+    <li><button data-go="6" aria-label="Llave en mano"><span>Llave en mano</span></button></li>
+    <li><button data-go="7" aria-label="Ahorro"><span>Ahorro</span></button></li>
+    <li><button data-go="8" aria-label="El billete"><span>El billete</span></button></li>
+    <li><button data-go="9" aria-label="Retorno"><span>Retorno</span></button></li>
+    <li><button data-go="10" aria-label="20 años"><span>20 años</span></button></li>
+    <li><button data-go="11" aria-label="Tu plan"><span>Tu plan</span></button></li>
     <span class="track-fill" aria-hidden="true"></span>
   </ol>
   <template id="sceneTpl">
