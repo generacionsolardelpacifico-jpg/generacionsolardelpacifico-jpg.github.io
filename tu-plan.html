@@ -143,6 +143,7 @@
 
   // Volti: el mismo 3D del inicio, quieto en su sitio
   const VS = (window.VS = { talk: false, pose: "cheer", happy: true, sunny: true, side: 1, move: 0, look: null, off: matchMedia("(prefers-reduced-motion: reduce)").matches });
+  try { navigator.audioSession.type = "playback"; } catch {} // iPhone: que suene aunque el botón lateral esté en silencio
   const TOQUES = ["pointerup", "click", "keydown"], voz = new Audio("assets/voz/contacto.mp3");
   const calla = () => { VS.talk = false; VS.pose = "present"; VS.happy = true; $("#oir").hidden = false; };
   const habla = () => voz.play().then(() => { TOQUES.forEach(t => removeEventListener(t, habla));  VS.talk = true; VS.happy = false; VS.pose = "present"; $("#oir").hidden = true; }).catch(() => {});

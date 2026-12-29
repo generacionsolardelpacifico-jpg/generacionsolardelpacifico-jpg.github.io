@@ -945,10 +945,11 @@ html.gliding,html.static{scroll-snap-type:none}
 
 /* ============ ENTRADA: el toque que el navegador exige para que suene la voz (Volti queda por encima) ============ */
 .hola{position:fixed;inset:0;z-index:56;display:flex;align-items:center;overflow:hidden;background:#FFD98A;color:var(--navy);cursor:pointer;touch-action:none;transition:opacity .4s}
-.hola[hidden]{display:none}.hola.bye{opacity:0}
+@media (pointer:coarse){:is(button.link,[data-cookies]){position:relative}:is(button.link,[data-cookies])::before{content:"";position:absolute;inset:-12px -4px}}
+.hola[hidden]{display:none}.hola:focus{outline:0}.hola.bye{opacity:0}
 .hola:before,.hola:after{content:"";position:absolute}
 .hola:before{inset:0;background:linear-gradient(95deg,rgba(255,226,160,.96) 12%,rgba(255,214,130,.72) 45%,rgba(255,196,84,.12) 78%),url(assets/fondos/etapa-09.webp) 60% 50%/cover;transform-origin:75% 40%;animation:hola-zoom 14s ease-in-out infinite alternate}
-.hola:after{left:74%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(rgba(255,255,255,.42) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 4%,transparent 46%);mask:radial-gradient(closest-side,#000 4%,transparent 46%);animation:hola-rayos 60s linear infinite}
+.hola:after{left:74%;top:50%;width:102vmax;height:102vmax;margin:-51vmax 0 0 -51vmax;background:repeating-conic-gradient(rgba(255,255,255,.42) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 9%,transparent 99%);mask:radial-gradient(closest-side,#000 9%,transparent 99%);animation:hola-rayos 60s linear infinite}
 .hola-in{position:relative;z-index:1;width:min(1640px,88vw);margin:0 auto}
 .letrero{display:block;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .letrero:focus-visible{outline:4px solid var(--navy);outline-offset:14px;border-radius:12px}

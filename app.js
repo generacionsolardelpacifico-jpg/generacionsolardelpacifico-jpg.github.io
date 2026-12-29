@@ -80,11 +80,10 @@
   let voiceOn = true, unlocked = false, unlockedAt = 0, unlocking = false, endVoice = null, voiceTok = 0, sayTok = 0, cur = null, speaking = false, restT;
   const player = new Audio(), clips = new Map();
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  // Baja los audios antes de que toquen, para que Volti hable sin espera. Un archivo que falta queda en null.
-  function warm(keys) {
-    keys.forEach(k => k && !clips.has(k) && clips.set(k, fetch(`assets/voz/${k}.mp3`)
-      .then(r => (r.ok ? r.blob() : null)).then(b => b && URL.createObjectURL(b)).catch(() => null)));
-  }
+  try { navigator.audioSession.type = "playback"; } catch {} // iPhone: que suene aunque el botón lateral esté en silencio
+  // Deja los audios en la memoria del navegador antes de que toquen. Suenan desde su dirección normal: es lo que mejor aguanta Safari.
+  const vozUrl = k => `assets/voz/${k}.mp3`, tibios = new Set();
+  function warm(keys) { keys.forEach(k => { if (k && !tibios.has(k)) { tibios.add(k); fetch(vozUrl(k)).catch(() => tibios.delete(k)); } }); }
   // Une las piezas de una cifra (assets/voz/n/) en un solo audio. Son MP3 sin cabeceras: se pueden pegar byte a byte.
   function warmNum(keys) {
     const id = "n:" + keys.join("+");
@@ -98,17 +97,27 @@
     stopVoice();
     const tok = voiceTok;
     return new Promise(res => {
-      endVoice = ok => { endVoice = null; speaking = false; res(ok); };
+      let pos = -1, fijo = 0;
+      const vigila = setInterval(() => { // si el audio se queda pegado (mala señal, llamada, Siri), Volti sigue por escrito y no se traba
+        if (document.hidden) return;
+        if (player.currentTime !== pos) { pos = player.currentTime; fijo = 0; }
+        else if (++fijo > 5) { player.pause(); endVoice?.(false); }
+      }, 1000);
+      endVoice = ok => { endVoice = null; speaking = false; clearInterval(vigila); res(ok); };
       if (!voiceOn || !unlocked || !key) return endVoice(false);
-      warm([key]);
-      clips.get(key).then(url => {
+      Promise.resolve(key.startsWith("n:") ? clips.get(key) : vozUrl(key)).then(url => {
         if (tok !== voiceTok) return;
         if (!url) return endVoice(false);
         player.src = url;
         player.onended = () => tok === voiceTok && endVoice?.(true);
-        player.play().then(() => (speaking = tok === voiceTok)).catch(() => tok === voiceTok && endVoice?.(false));
+        player.play().then(() => (speaking = tok === voiceTok)).catch(e => tok === voiceTok && noSuena(e));
       });
     });
+  }
+  // El navegador quitó el permiso de sonido: el próximo toque lo vuelve a pedir.
+  function noSuena(e) {
+    if (e.name === "NotAllowedError") { unlocked = false; GESTURES.forEach(g => addEventListener(g, unlock, true)); capUI(); }
+    endVoice?.(false);
   }
 
   const cap = $("#cap"), capText = $("#capText"), capSr = $("#capSr"), capFx = $("#capFx"), capCue = $("#capCue"), capCueT = $("#capCueT");
@@ -162,7 +171,11 @@
       : speaking && player.duration ? (player.currentTime + 0.12) / player.duration : 0)), 70);
     const nk = l.num && mode === "audio" ? warmNum(l.num()) : null; // la cifra se prepara mientras suena la frase
     const played = await playVoice(l.k);
-    if (played && nk && t === sayTok) { clearInterval(timer); reveal(1); l.heard = await playVoice(nk); }
+    if (played && nk && t === sayTok) {
+      clearInterval(timer); reveal(1);
+      l.heard = await playVoice(nk);
+      if (!l.heard && t === sayTok) for (const k of l.num()) if (!(l.heard = await playVoice("n/" + k))) break; // la cifra unida no sonó: pieza por pieza
+    }
     if (!played && t === sayTok) { // sin audio: tiempo para leer
       if (mode === "audio") { mode = "read"; r0 = performance.now(); }
       await wait(Math.max(0, est - (performance.now() - r0)));
@@ -176,10 +189,14 @@
   // Dice varias frases seguidas; se detiene si empieza otra narración.
   // Cada frase es { k: audio, t: texto, on: acción, spot: qué señala, pose, fx: gráfico del subtítulo }.
   // opt: { cue: texto del botón al terminar, go: qué hace ese botón, end: acción al terminar }.
+  // Lo que ya se oyó completo no se repite al volver a pasar: Volti queda ahí, callado, con su botón.
+  const oidas = new Set(), clave = () => (guideOpen ? "guia" : zone === "calculadora" ? zone + calcStep : zone);
+  let repaso = false;
   async function narrate(lines, opt = {}, from = 0) {
-    const me = (cur = { lines, opt, i: from, done: false });
+    const me = (cur = { lines, opt, i: from, done: false }), cual = clave();
     sayF = 0; // que la animación no arranque con el avance de la frase anterior
     warm(lines.map(l => l.k));
+    if (repaso) { me.i = from = lines.length; const u = lines.at(-1); u.pose && setPose(...u.pose); }
     capUI();
     autoRun(me);
     for (let i = from; i < lines.length; i++) {
@@ -192,6 +209,8 @@
     me.done = true;
     spot();
     capUI();
+    if (repaso) return cap.classList.add("rest");
+    if (cual === clave() && (unlocked || !voiceOn)) oidas.add(cual);
     opt.end?.();
     zoneFrame(); // si el visitante ya bajó a otra sección mientras Volti hablaba, sigue allá
   }
@@ -199,12 +218,12 @@
   const resume = () => { if (cur && !cur.done) { avF = 0; narrate(cur.lines, cur.opt, cur.i); } }; // la frase vuelve a empezar, y su animación con ella
 
   // Los navegadores solo dejan sonar audio tras un toque o una tecla: el primero, en cualquier parte, activa la voz de toda la página.
-  const SILENCE = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAAA=";
-  const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+  const SILENCE = vozUrl("silencio"); // un archivo real: Safari rechaza los audios vacíos o escritos dentro del código
+  const GESTURES = ["pointerdown", "touchend", "click", "keydown"];
   // Si el navegador no deja sonar solo, sale la entrada (#hola): ahí cualquier toque, o intentar bajar, arranca a Volti con voz.
   const hola = $("#hola");
   let enHola = false;
-  function abreHola() { enHola = true; hola.hidden = false; setPose("wave", { happy: true }); place(true); if (!reduce) { V.y += T.h; glideNow(); } $("#holaGo").focus({ preventScroll: true }); }
+  function abreHola() { enHola = true; hush(); hola.hidden = false; setPose("wave", { happy: true }); place(true); if (!reduce) { V.y += T.h; glideNow(); } hola.focus({ preventScroll: true }); }
   function cierraHola() {
     if (!enHola) return;
     enHola = false;
@@ -215,12 +234,17 @@
   }
   hola.addEventListener("wheel", e => e.preventDefault(), { passive: false });
   hola.addEventListener("click", e => { if (e.target.closest("#holaMudo")) setVoice(false); cierraHola(); });
+  let pide = 0;
   function unlock(e) {
-    if (unlocked || unlocking || e?.target.closest?.("#holaMudo")) return;
+    if (unlocked || e?.target.closest?.("#holaMudo")) return;
     if (e?.type === "pointerdown" && e.pointerType !== "mouse") return; // con el dedo, el permiso llega al levantarlo
+    const n = ++pide; // cada gesto vuelve a pedir: en iPhone el primero puede no valer y el siguiente sí
     unlocking = true;
     player.src = SILENCE;
-    player.play().then(() => {
+    // Si el navegador no contesta: sin toque sale la entrada; con toque ya hay permiso y se sigue.
+    Promise.race([player.play(), wait(2000).then(() => e || Promise.reject())]).then(() => {
+      if (n !== pide || unlocked) return;
+      unlocking = false;
       unlocked = true;
       unlockedAt = e ? performance.now() : 0;
       GESTURES.forEach(g => removeEventListener(g, unlock, true));
@@ -228,10 +252,10 @@
       if (enHola) return cierraHola();
       if (!voiceOn) return;
       cur && !cur.done ? resume() : zone && !e?.target.closest?.("a,.cap-cue") && enterZone();
-    }).catch(() => e || abreHola()).finally(() => (unlocking = false));
+    }).catch(() => { if (n === pide) { unlocking = false; e || abreHola(); } });
   }
   GESTURES.forEach(g => addEventListener(g, unlock, true));
-  document.addEventListener("visibilitychange", () => (document.hidden ? player.pause() : endVoice && unlocked && player.play().catch(() => {})));
+  document.addEventListener("visibilitychange", () => (document.hidden ? player.pause() : endVoice && unlocked && player.play().catch(noSuena)));
 
   function setVoice(on) {
     voiceOn = on;
@@ -337,10 +361,12 @@
   }
   function enterZone() {
     if (guideOpen || enHola) return;
+    repaso = oidas.has(clave());
     if (si(zone) >= 0) speakStation(si(zone));
     else if (zone === "calculadora") calcSay();
     else narrate(ZONES[zone], zone === "contacto" ? { cue: "Escribir mi nombre", go: () => $("#leadForm input").focus() }
       : zone === "ventana" ? { cue: "Calcular mi ahorro" } : zone === "hero" || zone === "historia" ? { end: sigue } : {});
+    repaso = false;
   }
   function zoneFrame() {
     const z = guideOpen ? null : zoneAt();
@@ -366,7 +392,7 @@
   // El inicio es una sola historia de tres pantallas: al terminar una, pasa sola a la que sigue.
   function sigue() {
     const me = cur, z = zone;
-    if (!reduce) setTimeout(() => cur === me && zone === z && !document.hidden && goNext(), 1200);
+    if (!reduce) setTimeout(() => cur === me && zone === z && !document.hidden && performance.now() - mano > 2500 && goNext(), 1200); // si la persona está moviendo la página, manda ella
   }
   // El botón "Sigue bajando" lleva a la sección que sigue.
   function goNext() {
@@ -498,6 +524,7 @@
   let simT;
   function changed() {
     update();
+    oidas.forEach(z => si(z) >= 0 && oidas.delete(z)); // cambiaron las cifras: el recorrido se vuelve a contar
     touched = true;
     clearTimeout(simT);
     simT = setTimeout(() => simulated("calculadora"), 1500);
@@ -1034,7 +1061,7 @@
     const me = cur;
     let ya = false;
     try { ya = !!sessionStorage.getItem("gsp_plan"); } catch {}
-    if (!ya) setTimeout(() => cur === me && zone === "e" + (N - 1) && !document.hidden && abrirPlan(), 1500);
+    if (!ya) setTimeout(() => cur === me && zone === "e" + (N - 1) && !document.hidden && !dedo && abrirPlan(), 1500);
   }
   // La cámara de cada escena se acerca mientras la etapa entra en pantalla.
   function camera(i, q) {
@@ -1056,9 +1083,10 @@
   }
 
   /* ---------- Ir a una etapa ---------- */
-  let glideId = 0;
+  let glideId = 0, mano = -1e9; // "mano": última vez que la persona movió la página
   const stationTop = i => stgs[i].getBoundingClientRect().top + scrollY;
   function scrollToY(y) {
+    if (dedo) return; // con el dedo en la pantalla nunca se mueve sola
     const from = scrollY, dist = y - from, id = ++glideId, root = document.documentElement;
     const dur = reduce ? 0 : Math.min(2600, Math.max(1100, Math.abs(dist) * 1.1));
     const t0 = performance.now();
@@ -1075,7 +1103,7 @@
     });
   }
   // La rueda, el dedo o el teclado cancelan el viaje automático.
-  ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, () => { glideId++; document.documentElement.classList.remove("gliding"); }, { passive: true }));
+  ["wheel", "touchstart", "touchmove", "keydown"].forEach(ev => addEventListener(ev, () => { imanListo = true; mano = performance.now(); glideId++; document.documentElement.classList.remove("gliding"); }, { passive: true }));
   let quieto = 0;
   ["wheel", "touchend", "keyup"].forEach(ev => addEventListener(ev, () => {
     if (zone !== "obra") return;
@@ -1105,9 +1133,10 @@
   }
   let ticking = false;
   // Imán: al soltar a mitad de camino entre dos pantallas, la página termina de llegar a la que sigue. Así nadie se queda en medio ni se pasa.
-  let dedo = false, imanT = 0;
+  // Corrige una sola vez por gesto: si el celular la mueve después, no insiste.
+  let dedo = false, imanT = 0, imanListo = true;
   function iman() {
-    if (reduce || dedo || enHola || guideOpen || document.documentElement.classList.contains("gliding") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+    if (!imanListo || reduce || dedo || enHola || guideOpen || document.documentElement.classList.contains("gliding") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const H = innerHeight, y = scrollY, top = el => el.getBoundingClientRect().top + y, t0 = top(story), u = story.offsetHeight / 3;
     const ys = [t0, t0 + u, t0 + 2 * u, ...[$("#calculadora"), ...stgs, obra, partner, $("#empresas")].map(top)];
     const k = ys.findIndex(v => v > y + 3);
@@ -1115,17 +1144,25 @@
     const a = ys[k - 1], b = ys[k], una = b - a <= H * 1.12; // "una": la sección cabe en una pantalla
     const ve = (H - (b - y)) / H, min = una ? 0.07 : 0.2; // cuánto se ve ya de la que sigue
     if (ve <= 0) return;
+    imanListo = false;
     scrollToY(dir > 0 ? (ve > min ? b : una ? a : b - H) : 1 - ve > min ? (una ? a : b - H) : b);
   }
+  const PAUSA = matchMedia("(pointer:coarse)").matches ? 320 : 160; // el dedo deja la página rodando: hay que esperar a que pare
   const suelta = ms => { clearTimeout(imanT); imanT = setTimeout(iman, ms); };
-  addEventListener("touchstart", () => { dedo = true; clearTimeout(imanT); }, { passive: true });
-  ["touchend", "touchcancel"].forEach(ev => addEventListener(ev, e => { dedo = e.touches.length > 0; suelta(160); }, { passive: true }));
+  ["touchstart", "touchmove"].forEach(ev => addEventListener(ev, () => { dedo = true; clearTimeout(imanT); }, { passive: true }));
+  ["touchend", "touchcancel"].forEach(ev => addEventListener(ev, e => { dedo = e.touches.length > 0; suelta(PAUSA); }, { passive: true }));
   addEventListener("scroll", () => {
     if (Math.abs(scrollY - lastY) > 1) { dir = scrollY > lastY ? 1 : -1; lastY = scrollY; }
-    suelta(160);
+    suelta(PAUSA);
   }, { passive: true });
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } }, { passive: true });
-  addEventListener("resize", () => { obraSize(); fitHero(); fotoAlta(); frame(); place(true); });
+  let ancho = innerWidth;
+  addEventListener("resize", () => {
+    // En celular la barra del navegador entra y sale al bajar: solo cambia el alto, y volver a medir todo ahí hace saltar la página.
+    if (innerWidth === ancho && PAUSA > 160) return place();
+    ancho = innerWidth;
+    obraSize(); fitHero(); fotoAlta(); frame(); place(true);
+  });
 
   /* ---------- Inicio ---------- */
   unlock(); // si el navegador ya permite audio, no hace falta el toque
