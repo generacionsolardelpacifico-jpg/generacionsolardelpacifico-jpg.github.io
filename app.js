@@ -1056,6 +1056,7 @@
     } catch {}
     location.href = "tu-plan.html";
   }
+  $("#aMiPlan").addEventListener("click", e => { e.preventDefault(); abrirPlan(); });
   // Se abre sola una vez por visita: si la persona se devuelve a la página, no la vuelve a sacar.
   function finRecorrido() {
     const me = cur;
