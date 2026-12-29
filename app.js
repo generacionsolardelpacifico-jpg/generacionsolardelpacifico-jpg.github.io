@@ -1002,7 +1002,7 @@
       more: "Los paneles tienen una vida útil de **más de veinticinco años**. Cada mes después del retorno es *plata que se queda en tu caja*.", spot2: ".big" },
     { key: "etapa-12", say: "Cae la noche, y tu techo **ya trabajó todo el día** para ti. ¿Validamos tus números? **Escríbenos por WhatsApp**.", spot: ".btn-sun",
       more: "Este es *tu plan* en resumen. Si quieres cambiar un dato, toca **cambiar mis datos** y lo recalculo al instante.", spot2: "[data-edit]",
-      extra: [{ key: null, say: "Ahora **ingresa tus datos** y conoce lo que puedes lograr *en tus condiciones*. **Mejora tu futuro** con *Generación Solar del Pacífico*.", spot: ".btn-sun" }] },
+      extra: [{ key: "etapa-12c", say: "Ahora **ingresa tus datos** y conoce lo que puedes lograr *en tus condiciones*. **Mejora tu futuro** con *Generación Solar del Pacífico*.", spot: ".btn-sun" }] },
   ];
   // Cómo dice Volti cada cifra, igual a como se muestra: pesos exactos, millones con un decimal, años con un decimal.
   const diceDec = (t, fin) => [...decir(Math.floor(t / 10)), ...(t % 10 ? ["coma", t % 10 === 1 ? "uno" : String(t % 10)] : []), ...fin]; // t = valor × 10
