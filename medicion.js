@@ -51,6 +51,19 @@
     meta(event, data);
   };
 
+  // WhatsApp: el número sale de ajustes.js. Si allá queda mal escrito, se usa el de la empresa.
+  let wa = String(window.GSP_WHATSAPP || "").replace(/\D/g, "");
+  if (/^3\d{9}$/.test(wa)) wa = "57" + wa; // celular colombiano sin el 57
+  if (!/^\d{11,15}$/.test(wa)) wa = "573189132515";
+  window.gspWaVer = "+" + wa.replace(/^57(\d{3})(\d{3})(\d{4})$/, "57 $1 $2 $3");
+  window.gspWa = texto => `https://wa.me/${wa}?text=${encodeURIComponent(texto + (ref ? `\n(Ref: ${ref})` : ""))}`; // Ref: de qué anuncio llegó
+  // Abre el chat en otra pestaña; si el navegador la bloquea (Instagram, Facebook), va directo.
+  window.gspAbreWa = texto => { const w = open(gspWa(texto), "_blank"); w ? (w.opener = null) : (location.href = gspWa(texto)); };
+  document.querySelectorAll('a[href*="wa.me/"]').forEach(a => {
+    a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + wa);
+    a.querySelectorAll("b,span").forEach(e => { if (/^\+57 [\d ]+$/.test(e.textContent)) e.textContent = gspWaVer; });
+  });
+
   function banner() {
     if (document.getElementById("ck")) return;
     document.body.insertAdjacentHTML("beforeend", '<div class="ck" id="ck" role="dialog" aria-label="Aviso de cookies"><p><b>Cookies y medición.</b> Usamos lo necesario para que el sitio funcione y, solo si aceptas, cookies de medición y publicidad de Google y Meta para saber qué páginas y anuncios sirven. <a href="politica-de-cookies.html">Política de cookies</a></p><div><button type="button" class="btn btn-line btn-sm" data-ck="necesarias">Solo necesarias</button><button type="button" class="btn btn-sun btn-sm" data-ck="todas">Aceptar todas</button></div></div>');

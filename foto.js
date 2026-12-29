@@ -3,9 +3,8 @@
 // ver datos.js) o pasarla a WhatsApp con el menú de compartir del dispositivo.
 // shortcut: no lee los números de la foto (eso pide un lector OCR o un servidor); la revisa un asesor.
 (() => {
-  const NUM = "573189132515"; // el mismo número de CONFIG.whatsapp (calc.js)
   const TXT = "Hola GSP, les envío la foto de mi recibo de energía para que revisen mi consumo y el cupo de mi transformador.";
-  const chat = `https://wa.me/${NUM}?text=${encodeURIComponent(TXT + (window.gspRef ? `\n(Ref: ${gspRef})` : ""))}`;
+  const chat = gspWa(TXT);
 
   document.body.insertAdjacentHTML("beforeend", `<input type="file" accept="image/*" id="fotoIn" hidden>
 <dialog class="foto-dlg" id="fotoDlg" aria-labelledby="fotoT">
@@ -45,7 +44,7 @@
     const puede = !!navigator.canShare?.({ files: [f] });
     send.hidden = !puede;
     const t = puede
-      ? "envíala por WhatsApp y elige el chat de Generación Solar del Pacífico (+57 318 913 2515)."
+      ? `envíala por WhatsApp y elige el chat de Generación Solar del Pacífico (${gspWaVer}).`
       : "abre el chat de GSP en WhatsApp y adjúntala con el clip.";
     $("fotoP").textContent = form.hidden ? t[0].toUpperCase() + t.slice(1) : "O, si prefieres, " + t;
     up.disabled = false;

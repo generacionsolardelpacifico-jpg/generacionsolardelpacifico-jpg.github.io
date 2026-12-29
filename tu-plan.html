@@ -121,6 +121,7 @@
   </div>
 </footer>
 
+<script src="ajustes.js"></script>
 <script src="medicion.js"></script>
 <script src="datos.js"></script>
 <script src="foto.js"></script>
@@ -142,7 +143,7 @@
   }
 
   // Volti: el mismo 3D del inicio, quieto en su sitio
-  const VS = (window.VS = { talk: false, pose: "cheer", happy: true, sunny: true, side: 1, move: 0, look: null, off: matchMedia("(prefers-reduced-motion: reduce)").matches });
+  const VS = (window.VS = { talk: false, pose: "wave", happy: true, sunny: true, side: 1, move: 0, look: null, off: matchMedia("(prefers-reduced-motion: reduce)").matches });
   try { navigator.audioSession.type = "playback"; } catch {} // iPhone: que suene aunque el botón lateral esté en silencio
   const TOQUES = ["pointerup", "click", "keydown"], voz = new Audio("assets/voz/contacto.mp3");
   const calla = () => { VS.talk = false; VS.pose = "present"; VS.happy = true; $("#oir").hidden = false; };
@@ -168,9 +169,8 @@
       return;
     }
     const d = Object.fromEntries(new FormData(f)), v = k => (d[k] || "").trim();
-    const text = [plan?.propio ? plan.resumen : "Hola GSP, terminé el recorrido de Volti en la web y quiero que revisen mi recibo.", `Mi nombre: ${v("nombre")} · Celular: ${v("telefono")}`, v("ciudad") && `Ciudad: ${v("ciudad")}`, window.gspRef && `(Ref: ${gspRef})`].filter(Boolean).join("\n");
     gspTrack("whatsapp_click", { place: "tu-plan" });
-    open("https://wa.me/573189132515?text=" + encodeURIComponent(text), "_blank", "noopener");
+    gspAbreWa(gspMensaje(d, plan?.proyecto, plan?.propio));
     msg.className = "form-msg ok";
     msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
     VS.pose = "cheer"; VS.happy = true;

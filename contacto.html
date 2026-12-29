@@ -124,6 +124,7 @@
   </div>
 </footer>
 
+<script src="ajustes.js"></script>
 <script src="medicion.js"></script>
 <script src="datos.js"></script>
 <script src="foto.js"></script>
@@ -147,10 +148,10 @@
       return;
     }
     const d = Object.fromEntries(new FormData(f)), v = k => (d[k] || "").trim();
-    const text = ["Hola GSP, les escribo desde la página de contacto.", `• Nombre: ${v("nombre")}`, `• Celular: ${v("telefono")}`, v("ciudad") && `• Ciudad: ${v("ciudad")}`,
-      `• Es para: ${v("tipo")}`, `• Operador: ${v("operador")}`, v("mensaje") && `• Mensaje: ${v("mensaje")}`, window.gspRef && `(Ref: ${gspRef})`].filter(Boolean).join("\n");
+    const text = ["Hola, estoy interesado. Les escribo desde la página de contacto.", `• Nombre: ${v("nombre")}`, `• Celular: ${v("telefono")}`, v("ciudad") && `• Ciudad: ${v("ciudad")}`,
+      `• Es para: ${v("tipo")}`, `• Operador: ${v("operador")}`, v("mensaje") && `• Mensaje: ${v("mensaje")}`].filter(Boolean).join("\n");
     gspTrack("whatsapp_click", { place: "contacto" });
-    open("https://wa.me/573189132515?text=" + encodeURIComponent(text), "_blank", "noopener");
+    gspAbreWa(text);
     msg.className = "form-msg ok";
     msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
     gspGuardar({ origen: "contacto", lugar: "contacto", nombre: v("nombre"), telefono: v("telefono"), ciudad: v("ciudad"), tipo: v("tipo"), operador: v("operador"), mensaje: v("mensaje"), acepto: true })

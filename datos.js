@@ -4,7 +4,7 @@
 (() => {
   const BASE = "https://hwwuhxkqldzaojcuzwbd.supabase.co", KEY = "sb_publishable_Cer3s6GLnm-gXip-IxHzbw_bc8zybKj";
   const post = (path, body, type) =>
-    fetch(BASE + path, { method: "POST", headers: { apikey: KEY, "Content-Type": type, Prefer: "return=minimal" }, body })
+    fetch(BASE + path, { method: "POST", keepalive: typeof body === "string", /* termina de guardar aunque se abra WhatsApp encima */ headers: { apikey: KEY, "Content-Type": type, Prefer: "return=minimal" }, body })
       .then(r => { if (!r.ok) throw new Error("Supabase " + r.status); });
 
   // Deja la fila como la espera la tabla "solicitudes": textos recortados, vacíos como null.
@@ -17,6 +17,12 @@
   // "solicitud_guardada" es la conversión de los anuncios: alguien dejó su celular (los cálculos anónimos no cuentan).
   window.gspGuardar = d => post("/rest/v1/solicitudes", JSON.stringify(fila(d)), "application/json")
     .then(() => { if (d.origen !== "calculo") window.gspTrack?.("solicitud_guardada", { origen: d.origen }); });
+
+  // El mensaje que llega al WhatsApp del asesor: quién es y qué proyecto simuló. "propio" = escribió sus datos en la calculadora.
+  const mensaje = (d, proyecto, propio) => ["Hola, estoy interesado en un proyecto de energía solar.", "\n*Mis datos*",
+    `• Nombre: ${d.nombre.trim()}`, `• Celular: ${d.telefono.trim()}`, d.ciudad?.trim() && `• Ciudad: ${d.ciudad.trim()}`,
+    proyecto && `\n*Datos del proyecto*${propio ? "" : " (ejemplo de la calculadora: falta revisar mi recibo)"}`, proyecto].filter(Boolean).join("\n");
+  window.gspMensaje = mensaje;
 
   // La foto se pasa a JPG de máximo 1800 px: pesa menos y pierde los datos ocultos de la cámara (ubicación).
   async function aJpg(file) {
@@ -33,5 +39,5 @@
     await post("/storage/v1/object/recibos/" + nombre, await aJpg(file), "image/jpeg");
     return nombre;
   };
-  if (typeof module !== "undefined") module.exports = { fila }; // para la prueba
+  if (typeof module !== "undefined") module.exports = { fila, mensaje }; // para la prueba
 })();

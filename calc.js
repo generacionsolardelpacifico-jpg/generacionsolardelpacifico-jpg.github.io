@@ -1,7 +1,6 @@
 // Calculadora de fuga a 5 años (brief GSP). Función pura: la usan la página y el test (calc.test.js).
 // Valores tomados del brief de dirección general; los marcados "validar" deben confirmarse con el equipo técnico.
 const CONFIG = {
-  whatsapp: "573189132515",            // número corporativo
   tarifaBase: { emcali: 915, celsia: 915, otro: 915 }, // COP/kWh sin contribución (brief: $915). validar CELSIA; "otro" es solo el punto de partida: la persona escribe la de su recibo
   contribucion: 0.2,                   // 20% comercial / estratos 5 y 6
   costoKwp: { contado: 4000000, financiado: 4500000 }, // COP por kWp (referencia del brief)

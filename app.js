@@ -307,7 +307,7 @@
       L("bienvenida-3", "Después te muestro, **paso a paso**, cómo ese mismo dinero puede pagar una *planta solar propia* en tu techo.",
         { pose: ["present", { charging: true }], spot: ".hero-actions .btn-sun", fx: () => chip("sol", "Sol") + arrow + chip("panel", "Tu planta") + arrow + chip("casa", "Tu techo") }),
       L("bienvenida-4", "Y cuando quieras, nos mandas tu recibo por **WhatsApp** y un asesor confirma tus números, **sin costo**.",
-        { pose: ["cheer", { happy: true }], spot: ".hero-actions [data-wa]", fx: () => chip("wa", "WhatsApp") + arrow + chip("recibo", "Asesor revisa tu recibo") }),
+        { pose: ["present", { happy: true }], spot: ".hero-actions [data-wa]", fx: () => chip("wa", "WhatsApp") + arrow + chip("recibo", "Asesor revisa tu recibo") }),
     ],
     historia: [L("historia", "Fíjate en esto: **no es un gasto nuevo**. Esa plata *ya sale de tu caja* cada treinta días. Con nosotros, ese mismo flujo **paga tu planta**.", { pose: ["think"] })],
     ventana: [L("ventana", "Por eso decimos que **no vendemos paneles**: convertimos un *gasto* en un **activo**. Lo que ves es una *planta real*, instalada por nosotros en Cali.", { pose: ["present"] })],
@@ -333,7 +333,7 @@
     estandar: [L("estandar", "Desde la calle, una planta barata y una certificada **se ven iguales**. La diferencia está en la *estructura*, los *paneles*, el *cableado* y la **norma RETIE**.", { pose: ["think"] })],
     cupo: [L("cupo", "No lo dejes para después: cada transformador acepta solar **solo hasta la mitad** de su capacidad. Mándanos tu factura y revisamos **gratis** si hay cupo.", { pose: ["point"] })],
     contacto: [
-      L("contacto", "¿Me envías una **foto de tu recibo**? Un asesor revisa tus números y el cupo de tu transformador, **sin costo**.", { pose: ["cheer", { happy: true }], spot: "#leadForm" }),
+      L("contacto", "¿Me envías una **foto de tu recibo**? Un asesor revisa tus números y el cupo de tu transformador, **sin costo**.", { pose: ["point", { happy: true }], spot: "#leadForm" }),
       L("contacto-2", "Y cuentas claras: *agua, aseo y alumbrado* siguen aparte. El último pago lo haces **solo cuando** el operador instala el medidor.", { pose: ["present"], spot: ".locks" }),
     ],
   };
@@ -656,18 +656,17 @@
   addEventListener("keydown", e => e.key === "Escape" && closeGuide());
 
   /* ---------- WhatsApp ---------- */
-  function wa(text) { return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text + (window.gspRef ? `\n(Ref: ${gspRef})` : ""))}`; } // Ref: de qué anuncio llegó
+  const wa = t => gspWa(t); // medicion.js; el número se cambia en ajustes.js
   const opWA = () => (state.operador === "otro" ? "otro operador" : OPN[state.operador]);
-  const resumen = () => [
-    "Hola GSP, hice la simulación en la web:",
+  const proyecto = () => [
     `• Operador: ${opWA()}`,
     `• Consumo: ${num(state.kwh)} kWh/mes${state.contribucion ? " (con contribución del 20%)" : ""}`,
     `• Pago mensual: ${money(R.gastoMes)}`,
     `• Fuga a 5 años: ${cop(R.fuga5)}`,
     `• Planta sugerida: ${R.paneles} paneles de 725 W (${num(R.kwp, 1)} kWp)`,
     `• Inversión de referencia: ${cop(R.inversion)} · retorno ${num(R.retorno, 1)} años`,
-    "Quiero validar estos números con un asesor.",
   ].join("\n");
+  const resumen = () => `Hola GSP, hice la simulación en la web:\n${proyecto()}\nQuiero validar estos números con un asesor.`;
   const WA = {
     recibo: () => `Hola GSP, quiero enviarles la foto de mi recibo de ${opWA()} para saber cuánto puedo liberar con energía solar.`,
     simulacion: resumen,
@@ -715,7 +714,7 @@
     }
     const f = Object.fromEntries(new FormData(lf));
     track("whatsapp_click", { place: "formulario", califica: R.califica });
-    open(wa(`${resumen()}\nMi nombre: ${f.nombre.trim()} · Celular: ${f.telefono.trim()}`), "_blank", "noopener");
+    gspAbreWa(gspMensaje(f, proyecto(), touched));
     msg.className = "form-msg ok";
     msg.textContent = "Listo. Abrimos WhatsApp con tu mensaje para que lo envíes.";
     window.gspGuardar?.({ origen: "contacto", lugar: "formulario", nombre: f.nombre, telefono: f.telefono.trim(), acepto: true, ...(touched ? calcFila() : {}) })
@@ -819,7 +818,7 @@
   /* ---------- Socio silencioso: el texto corre con el scroll ---------- */
   // Cinco frases a pantalla completa, una a la vez. Cada una entra cuando Volti la dice (PB: en qué parte de su frase) o al bajar.
   const partner = $("#socio"), beats = $$(".beat", partner), bdots = $$(".beat-dots i", partner);
-  const PB = [0, 0.3, 0.55, 0.68, 0.9], PPOSE = [["think"], ["point"], ["present"], ["think"], ["cheer", { happy: true }]];
+  const PB = [0, 0.3, 0.55, 0.68, 0.9], PPOSE = [["think"], ["point"], ["present"], ["think"], ["point"]];
   let pBeat = 0;
   $$(".bg-meses i,.bg-sube i", partner).forEach(el => el.style.setProperty("--i", [...el.parentNode.children].indexOf(el)));
   function partnerFrame() {
@@ -1002,7 +1001,8 @@
     { key: "etapa-11", say: "Después tienes **energía propia casi gratis** por muchos años más. Ganancia en veinticinco años", val: () => cop(R.ganancia), num: () => diceCop(R.ganancia), spot: ".summary",
       more: "Los paneles tienen una vida útil de **más de veinticinco años**. Cada mes después del retorno es *plata que se queda en tu caja*.", spot2: ".big" },
     { key: "etapa-12", say: "Cae la noche, y tu techo **ya trabajó todo el día** para ti. ¿Validamos tus números? **Escríbenos por WhatsApp**.", spot: ".btn-sun",
-      more: "Este es *tu plan* en resumen. Si quieres cambiar un dato, toca **cambiar mis datos** y lo recalculo al instante.", spot2: "[data-edit]" },
+      more: "Este es *tu plan* en resumen. Si quieres cambiar un dato, toca **cambiar mis datos** y lo recalculo al instante.", spot2: "[data-edit]",
+      extra: [{ key: null, say: "Ahora **ingresa tus datos** y conoce lo que puedes lograr *en tus condiciones*. **Mejora tu futuro** con *Generación Solar del Pacífico*.", spot: ".btn-sun" }] },
   ];
   // Cómo dice Volti cada cifra, igual a como se muestra: pesos exactos, millones con un decimal, años con un decimal.
   const diceDec = (t, fin) => [...decir(Math.floor(t / 10)), ...(t % 10 ? ["coma", t % 10 === 1 ? "uno" : String(t % 10)] : []), ...fin]; // t = valor × 10
@@ -1010,7 +1010,7 @@
   function diceCop(v) { return Math.abs(v) >= 1e7 ? diceDec(v < 1e8 ? Math.round(v / 1e5) : Math.round(v / 1e6) * 10, ["millones", "de-pesos"]) : dicePesos(v); }
   const lineText = l => (l.val ? `${l.say}: **${l.val()}**.` : l.say);
   const stPoses = [["think"], ["point"], ["present", { charging: true }], ["point"], ["think"], ["present", { charging: true }],
-    ["present", { happy: true }], ["cheer", { happy: true, charging: true }], ["present", { happy: true }], ["cheer", { happy: true }], ["cheer", { happy: true }], ["wave", { happy: true }]];
+    ["present", { happy: true }], ["point", { happy: true, charging: true }], ["present", { happy: true }], ["point", { happy: true }], ["present", { happy: true }], ["wave", { happy: true }]]; // "cheer" (salta) queda solo para cuando alguien envía sus datos
 
   function countUp(el) {
     const key = el.dataset.out, to = R[key === "fuga5M" ? "fuga5" : key === "inversionM" ? "inversion" : key];
@@ -1045,13 +1045,13 @@
     narrate([
       { k: l.key, t: () => lineText(l), spot: l.spot, pose: [p, o], on: l.on, hold: l.val ? 1600 : 0, num: l.num },
       { k: l.key + "b", t: l.more, spot: l.spot2 || l.spot, pose: [p === "present" ? "point" : "present", o], on: l.on2 },
-      ...(l.extra || []).map(x => ({ k: x.key, t: () => lineText(x), spot: x.spot, pose: ["point", o], on: x.on, hold: 1600, num: x.num })),
+      ...(l.extra || []).map(x => ({ k: x.key, t: () => lineText(x), spot: x.spot, pose: ["point", o], on: x.on, hold: x.val ? 1600 : 0, num: x.num })),
     ], i === N - 1 ? { cue: "Ver mi plan y contactos", go: abrirPlan, end: finRecorrido } : {});
   }
   // Al terminar el recorrido se abre tu-plan.html con los números de la persona: ahí deja sus datos y se le avisa a Meta (lead_calificado).
   function abrirPlan() {
     try {
-      sessionStorage.setItem("gsp_plan", JSON.stringify({ nuevo: true, propio: touched, califica: R.califica, fila: calcFila(), resumen: resumen(),
+      sessionStorage.setItem("gsp_plan", JSON.stringify({ nuevo: true, propio: touched, califica: R.califica, fila: calcFila(), proyecto: proyecto(),
         ver: { planta: R.paneles + " paneles", ahorro: money(R.ahorroMes), inversion: cop(R.inversion), retorno: num(R.retorno, 1) + " años" } }));
     } catch {}
     location.href = "tu-plan.html";
